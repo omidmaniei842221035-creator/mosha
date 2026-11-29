@@ -4,6 +4,7 @@
  */
 import ESpeakNG from './espeak-ng.mjs';
 import { createPiperWavBuffer, pauseAfterPiperChunk } from './piper/core.mjs';
+import { resolvePersianSpeechTagControls } from './tiny-ava/core.mjs';
 
 const MAX_TEXT_LENGTH = 8000;
 const clamp = (value, min, max, fallback = min) => {
@@ -100,13 +101,16 @@ export async function synthesizePersianSegmentsWav(chunks, rate = 1, pitch = 1, 
   const segments = Array.from(chunks || [], raw => {
     const chunk = typeof raw === 'string' ? { text: raw } : (raw && typeof raw === 'object' ? raw : {});
     const prosody = chunk.prosody && typeof chunk.prosody === 'object' ? chunk.prosody : chunk;
+    const rawTags = Array.isArray(chunk.tags) ? chunk.tags : Array.isArray(prosody.tags) ? prosody.tags : null;
+    const tagControls = rawTags === null ? null : resolvePersianSpeechTagControls(rawTags);
     return {
       text: String(chunk.text || '').trim(),
       pauseAfterMs: clamp(chunk.pauseAfterMs, 0, 2600, 0),
-      speedScale: clamp(prosody.speedScale, 0.88, 1.12, 1),
-      pitchShiftOffset: clamp(prosody.pitchShiftOffset, -0.1, 0.1, 0),
-      intensityScale: clamp(prosody.intensityScale, 0.92, 1.08, 1),
-      pauseScale: clamp(prosody.pauseScale, 0.75, 1.35, 1)
+      speedScale: tagControls ? tagControls.speedScale : clamp(prosody.speedScale, 0.88, 1.12, 1),
+      pitchShiftOffset: tagControls ? tagControls.pitchShiftOffset : clamp(prosody.pitchShiftOffset, -0.1, 0.1, 0),
+      intensityScale: tagControls ? tagControls.intensityScale : clamp(prosody.intensityScale, 0.92, 1.08, 1),
+      pauseScale: tagControls ? tagControls.pauseScale : clamp(prosody.pauseScale, 0.75, 1.35, 1),
+      tags: rawTags || []
     };
   }).filter(segment => segment.text);
   if (!segments.length) throw new Error('متنی برای خواندن وارد نشده است.');

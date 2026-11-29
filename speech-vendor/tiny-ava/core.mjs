@@ -35,6 +35,7 @@ export const TINY_AVA_VOICES = Object.freeze({
 const LOCAL_SPEECH_STYLE_PRESETS = Object.freeze({
   auto: Object.freeze({ speed: 1, pitchShift: 0, pitchRange: 1, pauseScale: 1 }),
   conversational: Object.freeze({ speed: 1.06, pitchShift: 0.05, pitchRange: 1.22, pauseScale: 0.9 }),
+  'semi-formal': Object.freeze({ speed: 0.98, pitchShift: -0.01, pitchRange: 0.96, pauseScale: 1.14 }),
   formal: Object.freeze({ speed: 0.9, pitchShift: -0.04, pitchRange: 0.78, pauseScale: 1.32 }),
   calm: Object.freeze({ speed: 0.88, pitchShift: -0.045, pitchRange: 0.78, pauseScale: 1.38 }),
   supportive: Object.freeze({ speed: 0.93, pitchShift: 0.025, pitchRange: 1.15, pauseScale: 1.25 }),
@@ -300,8 +301,8 @@ const TINY_AVA_ENTHUSIASM_WORDS = new Set(['تبریک', 'آفرین', 'مبار
 const TINY_AVA_CONCERN_WORDS = new Set(['نگران', 'نگرانی', 'متأسفانه', 'متاسفانه', 'مشکل', 'خطر', 'فوری', 'بحران', 'آسیب', 'ضرر'].map(normalizeProsodyWord));
 const TINY_AVA_ASSERTIVE_WORDS = new Set(['مهم', 'توجه', 'ضروری', 'حتماً', 'حتما', 'باید', 'اکیداً', 'اکیدا', 'الزامی', 'قطعاً', 'قطعا', 'تأکید'].map(normalizeProsodyWord));
 const TINY_AVA_PERSUASIVE_WORDS = new Set(['پیشنهاد', 'توصیه', 'مناسب', 'مزیت', 'فایده', 'انتخاب'].map(normalizeProsodyWord));
-const TINY_AVA_THOUGHTFUL_WORDS = new Set(['شاید', 'احتمالاً', 'احتمالا', 'بررسی', 'بیایید', 'اجازه', 'به‌نظر', 'فکر'].map(normalizeProsodyWord));
-const TINY_AVA_SERIOUS_WORDS = new Set(['نتیجه', 'جمع‌بندی', 'مسئولیت', 'قانون', 'قطعی', 'رسیدگی', 'اصل'].map(normalizeProsodyWord));
+const TINY_AVA_THOUGHTFUL_WORDS = new Set(['شاید', 'احتمالاً', 'احتمالا', 'بیایید', 'به‌نظر', 'فکر'].map(normalizeProsodyWord));
+const TINY_AVA_SERIOUS_WORDS = new Set(['بحران', 'خطرناک', 'فاجعه', 'حادثه', 'هشدار', 'اخطار', 'حساس'].map(normalizeProsodyWord));
 const TINY_AVA_CONVERSATIONAL_WORDS = new Set(['سلام', 'خب', 'باشه', 'راستش', 'خوش‌آمدید'].map(normalizeProsodyWord));
 const TINY_AVA_REASSURANCE_PHRASES = Object.freeze([
   'نگران نباشید', 'نگران نباش', 'جای نگرانی نیست', 'خاطرتان جمع', 'با خیال راحت',
@@ -322,22 +323,18 @@ const TINY_AVA_SURPRISE_PHRASES = Object.freeze(['چه جالب', 'چه عالی
 const TINY_AVA_ENTHUSIASM_PHRASES = Object.freeze(['چه خبر خوبی', 'خبر خوبی', 'تبریک می‌گویم', 'تبریک می‌گم', 'موفق شدیم']);
 const TINY_AVA_TONE_PROFILES = Object.freeze({
   neutral: Object.freeze({ speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 }),
-  empathetic: Object.freeze({ speedScale: 0.955, pitchShiftOffset: -0.014, pitchRangeScale: 0.94, intensityScale: 0.97, pauseScale: 1.12 }),
-  reassuring: Object.freeze({ speedScale: 0.975, pitchShiftOffset: 0.002, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1.1 }),
-  formal: Object.freeze({ speedScale: 0.98, pitchShiftOffset: -0.006, pitchRangeScale: 0.95, intensityScale: 0.99, pauseScale: 1.08 }),
-  surprised: Object.freeze({ speedScale: 1.005, pitchShiftOffset: 0.011, pitchRangeScale: 1.07, intensityScale: 1.015, pauseScale: 1 }),
-  enthusiastic: Object.freeze({ speedScale: 1.02, pitchShiftOffset: 0.016, pitchRangeScale: 1.1, intensityScale: 1.025, pauseScale: 0.96 }),
-  serious: Object.freeze({ speedScale: 0.96, pitchShiftOffset: -0.012, pitchRangeScale: 0.94, intensityScale: 0.98, pauseScale: 1.12 }),
-  assertive: Object.freeze({ speedScale: 0.98, pitchShiftOffset: 0.004, pitchRangeScale: 1.04, intensityScale: 1.015, pauseScale: 1.04 }),
-  persuasive: Object.freeze({ speedScale: 0.99, pitchShiftOffset: 0.003, pitchRangeScale: 1.03, intensityScale: 1, pauseScale: 1.04 }),
-  thoughtful: Object.freeze({ speedScale: 0.96, pitchShiftOffset: -0.006, pitchRangeScale: 0.96, intensityScale: 0.985, pauseScale: 1.1 }),
-  warm: Object.freeze({ speedScale: 1.005, pitchShiftOffset: 0.006, pitchRangeScale: 1.045, intensityScale: 1.015, pauseScale: 1 }),
-  conversational: Object.freeze({ speedScale: 1.01, pitchShiftOffset: 0.004, pitchRangeScale: 1.035, intensityScale: 1.005, pauseScale: 0.98 })
+  empathetic: Object.freeze({ speedScale: 0.94, pitchShiftOffset: -0.02, pitchRangeScale: 0.9, intensityScale: 0.95, pauseScale: 1.18 }),
+  reassuring: Object.freeze({ speedScale: 0.96, pitchShiftOffset: 0.008, pitchRangeScale: 1.04, intensityScale: 1, pauseScale: 1.16 }),
+  formal: Object.freeze({ speedScale: 0.95, pitchShiftOffset: -0.015, pitchRangeScale: 0.86, intensityScale: 0.97, pauseScale: 1.2 }),
+  surprised: Object.freeze({ speedScale: 1.035, pitchShiftOffset: 0.032, pitchRangeScale: 1.22, intensityScale: 1.025, pauseScale: 1.04 }),
+  enthusiastic: Object.freeze({ speedScale: 1.04, pitchShiftOffset: 0.035, pitchRangeScale: 1.24, intensityScale: 1.035, pauseScale: 0.92 }),
+  serious: Object.freeze({ speedScale: 0.94, pitchShiftOffset: -0.018, pitchRangeScale: 0.88, intensityScale: 0.97, pauseScale: 1.18 }),
+  assertive: Object.freeze({ speedScale: 0.96, pitchShiftOffset: 0.014, pitchRangeScale: 1.14, intensityScale: 1.03, pauseScale: 1.12 }),
+  persuasive: Object.freeze({ speedScale: 0.97, pitchShiftOffset: 0.012, pitchRangeScale: 1.12, intensityScale: 1.01, pauseScale: 1.1 }),
+  thoughtful: Object.freeze({ speedScale: 0.94, pitchShiftOffset: -0.012, pitchRangeScale: 0.9, intensityScale: 0.97, pauseScale: 1.16 }),
+  warm: Object.freeze({ speedScale: 1.025, pitchShiftOffset: 0.02, pitchRangeScale: 1.14, intensityScale: 1.025, pauseScale: 1.05 }),
+  conversational: Object.freeze({ speedScale: 1.04, pitchShiftOffset: 0.018, pitchRangeScale: 1.15, intensityScale: 1.02, pauseScale: 0.94 })
 });
-const TINY_AVA_DELIVERY_PROSODY_KEYS = Object.freeze([
-  'speedScale', 'pitchShiftOffset', 'pitchRangeScale', 'intensityScale', 'pauseScale'
-]);
-
 /** Find conservative word/phrase emphasis targets from text only; never classifies a speaker's emotional state. */
 function tinyAvaEmphasisWordIndexes(value, manualPhrases = []) {
   const normalized = normalizeTinyAvaText(value);
@@ -366,16 +363,149 @@ function tinyAvaEmphasisWordIndexes(value, manualPhrases = []) {
   return Array.from(emphasis).sort((left, right) => left - right);
 }
 
+const TINY_AVA_FORMAL_REGISTER_WORDS = new Set([
+  'خواهشمند', 'احتراماً', 'احتراما', 'بدین‌وسیله', 'استحضار', 'می‌باشد', 'می‌گردد', 'می‌نماید',
+  'مقتضی', 'پیوست', 'عطف', 'جناب', 'سرکار', 'فرمایید', 'ابلاغ', 'مطابق'
+].map(normalizeProsodyWord));
+const TINY_AVA_FORMAL_REGISTER_PHRASES = Object.freeze([
+  'با سلام و احترام', 'با سلام', 'با احترام', 'خواهشمند است', 'بدین وسیله', 'به استحضار می‌رساند',
+  'در صورت صلاحدید', 'اقدام فرمایید', 'مراتب را اعلام', 'می‌باشد', 'می‌گردد'
+]);
+const TINY_AVA_SEMIFORMAL_REGISTER_WORDS = new Set([
+  'لطفاً', 'لطفا', 'ممنونم', 'متشکرم', 'سپاس', 'پیگیری', 'درخواست', 'بفرمایید', 'می‌توانید'
+].map(normalizeProsodyWord));
+const TINY_AVA_SEMIFORMAL_REGISTER_PHRASES = Object.freeze([
+  'اگر امکان دارد', 'در خدمت شما', 'درخواست شما', 'پیگیری می‌کنم', 'به اطلاع می‌رسانم',
+  'لطفاً بفرمایید', 'لطفا بفرمایید'
+]);
+const TINY_AVA_COLLOQUIAL_REGISTER_WORDS = new Set([
+  'خب', 'باشه', 'آره', 'راستش', 'مرسی', 'چیه', 'چطوری', 'واسه', 'ببین', 'بگو',
+  'می‌خوام', 'میخوام', 'می‌تونم', 'میتونم', 'می‌تونی', 'میتونی', 'می‌شه', 'میشه',
+  'نمی‌دونم', 'نمیدونم'
+].map(normalizeProsodyWord));
+const TINY_AVA_COLLOQUIAL_REGISTER_PHRASES = Object.freeze([
+  'دمت گرم', 'چه خبر', 'چی شده', 'اگه بخوای', 'یه جورایی', 'بهت می‌گم'
+]);
+const TINY_AVA_NEGATION_WORDS = new Set([
+  'نه', 'نیست', 'نیستم', 'نیستی', 'نیستیم', 'نیستند', 'نبود', 'نبودم', 'نبودند',
+  'نشد', 'نشدیم', 'نشدند', 'نباشد', 'نباشید', 'نبودن', 'هرگز', 'اصلاً', 'اصلا'
+].map(normalizeProsodyWord));
+const TINY_AVA_NEGATIVE_OUTCOME_PHRASES = Object.freeze([
+  'موفق نشدیم', 'موفق نشد', 'به نتیجه نرسید', 'خبر خوبی نیست', 'خبر خوبی نبود',
+  'خوشحال نیستم', 'خوشحال نیستیم', 'عالی نیست', 'فوق‌العاده نیست', 'باورنکردنی نیست',
+  'امکان پذیر نیست', 'امکان‌پذیر نیست', 'حل نشده است'
+]);
+const TINY_AVA_REGISTER_PROFILES = Object.freeze({
+  neutral: Object.freeze({ speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 }),
+  formal: Object.freeze({ speedScale: 0.94, pitchShiftOffset: -0.012, pitchRangeScale: 0.86, intensityScale: 0.97, pauseScale: 1.22 }),
+  'semi-formal': Object.freeze({ speedScale: 0.93, pitchShiftOffset: -0.01, pitchRangeScale: 0.9, intensityScale: 1, pauseScale: 1.18 }),
+  conversational: Object.freeze({ speedScale: 1.045, pitchShiftOffset: 0.018, pitchRangeScale: 1.15, intensityScale: 1.02, pauseScale: 0.92 })
+});
+const TINY_AVA_INTENT_PROFILES = Object.freeze({
+  question: Object.freeze({ speedScale: 0.98, pitchShiftOffset: 0.045, pitchRangeScale: 1.25, intensityScale: 1, pauseScale: 1.15 }),
+  answer: Object.freeze({ speedScale: 0.99, pitchShiftOffset: 0.006, pitchRangeScale: 0.96, intensityScale: 0.99, pauseScale: 1.08 }),
+  reassurance: Object.freeze({ speedScale: 0.98, pitchShiftOffset: 0.008, pitchRangeScale: 1.04, intensityScale: 1, pauseScale: 1.12 }),
+  empathy: Object.freeze({ speedScale: 0.97, pitchShiftOffset: -0.012, pitchRangeScale: 0.94, intensityScale: 0.98, pauseScale: 1.12 }),
+  congratulation: Object.freeze({ speedScale: 1.035, pitchShiftOffset: 0.025, pitchRangeScale: 1.18, intensityScale: 1.025, pauseScale: 0.94 }),
+  suggestion: Object.freeze({ speedScale: 0.99, pitchShiftOffset: 0.006, pitchRangeScale: 1.04, intensityScale: 1, pauseScale: 1.06 }),
+  request: Object.freeze({ speedScale: 0.96, pitchShiftOffset: 0.006, pitchRangeScale: 0.93, intensityScale: 0.98, pauseScale: 1.16 }),
+  warning: Object.freeze({ speedScale: 0.94, pitchShiftOffset: -0.016, pitchRangeScale: 1.08, intensityScale: 0.99, pauseScale: 1.18 }),
+  greeting: Object.freeze({ speedScale: 1.035, pitchShiftOffset: 0.03, pitchRangeScale: 1.2, intensityScale: 1.02, pauseScale: 0.92 }),
+  summary: Object.freeze({ speedScale: 0.95, pitchShiftOffset: 0, pitchRangeScale: 0.9, intensityScale: 1, pauseScale: 1.2 }),
+  continuation: Object.freeze({ speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1.02, intensityScale: 1, pauseScale: 1.02 }),
+  conversation: Object.freeze({ speedScale: 1.025, pitchShiftOffset: 0.01, pitchRangeScale: 1.08, intensityScale: 1.01, pauseScale: 0.97 })
+});
+
+function hasNegationNear(words, index) {
+  for (let cursor = Math.max(0, index - 2); cursor <= Math.min(words.length - 1, index + 2); cursor++) {
+    if (cursor === index) continue;
+    const start = Math.min(cursor, index) + 1;
+    const end = Math.max(cursor, index);
+    if (words.slice(start, end).some(token => /[.!?؟؛;]/u.test(token.raw))) continue;
+    const key = words[cursor].key;
+    if (TINY_AVA_NEGATION_WORDS.has(key) || key.startsWith('نمی') || key.startsWith('نخواهد')) return true;
+  }
+  return false;
+}
+
+function countWordHits(words, dictionary) {
+  return words.reduce((total, token) => total + (dictionary.has(token.key) ? 1 : 0), 0);
+}
+
+function countPhraseHits(words, phrases) {
+  return phrases.reduce((total, phrase) => total + (containsProsodyWordSequence(words, phrase) ? 1 : 0), 0);
+}
+
+function matchingProsodyPhrase(value, phrases) {
+  const words = prosodyWordTokens(normalizeTinyAvaText(value));
+  return phrases.find(phrase => containsProsodyWordSequence(words, phrase)) || '';
+}
+
+function matchingProsodyWord(value, dictionary, requireUnnegated = false) {
+  const words = prosodyWordTokens(normalizeTinyAvaText(value));
+  for (let index = 0; index < words.length; index++) {
+    if (dictionary.has(words[index].key) && (!requireUnnegated || !hasNegationNear(words, index))) return words[index].raw;
+  }
+  return '';
+}
+
+function emotionEvidenceFor(value, emotion) {
+  if (emotion === 'reassuring') return matchingProsodyPhrase(value, TINY_AVA_REASSURANCE_PHRASES);
+  if (emotion === 'empathetic') return matchingProsodyPhrase(value, TINY_AVA_EMPATHY_PHRASES) || matchingProsodyWord(value, TINY_AVA_EMPATHY_WORDS);
+  if (emotion === 'serious') return matchingProsodyPhrase(value, TINY_AVA_NEGATIVE_OUTCOME_PHRASES) ||
+    matchingProsodyWord(value, TINY_AVA_CONCERN_WORDS) || matchingProsodyWord(value, TINY_AVA_SERIOUS_WORDS);
+  if (emotion === 'surprised') return matchingProsodyPhrase(value, TINY_AVA_SURPRISE_PHRASES) || matchingProsodyWord(value, TINY_AVA_SURPRISE_WORDS, true);
+  if (emotion === 'enthusiastic') return matchingProsodyPhrase(value, TINY_AVA_ENTHUSIASM_PHRASES) || matchingProsodyWord(value, TINY_AVA_ENTHUSIASM_WORDS, true);
+  if (emotion === 'thoughtful') return matchingProsodyPhrase(value, TINY_AVA_THOUGHTFUL_PHRASES) || matchingProsodyWord(value, TINY_AVA_THOUGHTFUL_WORDS);
+  if (emotion === 'warm') return matchingProsodyPhrase(value, TINY_AVA_WARM_PHRASES) || matchingProsodyWord(value, TINY_AVA_WARM_WORDS, true);
+  return '';
+}
+
+function registerEvidenceFor(value, register) {
+  if (register === 'formal') return matchingProsodyPhrase(value, TINY_AVA_FORMAL_REGISTER_PHRASES) ||
+    matchingProsodyWord(value, TINY_AVA_FORMAL_REGISTER_WORDS);
+  if (register === 'semi-formal') return matchingProsodyPhrase(value, TINY_AVA_SEMIFORMAL_REGISTER_PHRASES) ||
+    matchingProsodyWord(value, TINY_AVA_SEMIFORMAL_REGISTER_WORDS);
+  if (register === 'conversational') return matchingProsodyPhrase(value, TINY_AVA_COLLOQUIAL_REGISTER_PHRASES) ||
+    matchingProsodyWord(value, TINY_AVA_COLLOQUIAL_REGISTER_WORDS);
+  return '';
+}
+
+function classifyPersianRegister(value) {
+  const text = normalizeTinyAvaText(value);
+  const words = prosodyWordTokens(text);
+  const formalEvidence = countWordHits(words, TINY_AVA_FORMAL_REGISTER_WORDS) + countPhraseHits(words, TINY_AVA_FORMAL_REGISTER_PHRASES) * 1.5;
+  const semiFormalEvidence = countWordHits(words, TINY_AVA_SEMIFORMAL_REGISTER_WORDS) + countPhraseHits(words, TINY_AVA_SEMIFORMAL_REGISTER_PHRASES) * 1.25;
+  const conversationalEvidence = countWordHits(words, TINY_AVA_COLLOQUIAL_REGISTER_WORDS) + countPhraseHits(words, TINY_AVA_COLLOQUIAL_REGISTER_PHRASES) * 1.25;
+  const ranked = [
+    ['formal', formalEvidence],
+    ['semi-formal', semiFormalEvidence],
+    ['conversational', conversationalEvidence]
+  ].sort((left, right) => right[1] - left[1]);
+  const [register, evidence] = ranked[0];
+  if (evidence < 0.75 || (ranked[1][1] > 0 && evidence < ranked[1][1] * 1.15)) {
+    return { register: 'neutral', confidence: 0, evidence: 0 };
+  }
+  return {
+    register,
+    confidence: Math.max(0.48, Math.min(0.94, 0.48 + evidence * 0.11)),
+    evidence
+  };
+}
+
 function contextualTinyAvaProsody(text) {
   const words = prosodyWordTokens(normalizeTinyAvaText(text));
   const hasAny = set => words.some(token => set.has(token.key));
   const hasPhrase = phrase => containsProsodyWordSequence(words, phrase);
+  const hasUnnegatedAny = set => words.some((token, index) => set.has(token.key) && !hasNegationNear(words, index));
   const endsWithExclamation = /!+[^\p{L}\p{N}]*$/u.test(String(text || '').trim());
-  const negatedPositive = TINY_AVA_NEGATED_POSITIVE_PHRASES.some(hasPhrase);
-  const warmCue = !negatedPositive && (hasAny(TINY_AVA_WARM_WORDS) || TINY_AVA_WARM_PHRASES.some(hasPhrase));
+  const negatedPositive = TINY_AVA_NEGATED_POSITIVE_PHRASES.some(hasPhrase) ||
+    [...TINY_AVA_WARM_WORDS, ...TINY_AVA_ENTHUSIASM_WORDS, ...TINY_AVA_SURPRISE_WORDS]
+      .some(word => words.some((token, index) => token.key === word && hasNegationNear(words, index)));
+  const warmCue = !negatedPositive && (hasUnnegatedAny(TINY_AVA_WARM_WORDS) || TINY_AVA_WARM_PHRASES.some(hasPhrase));
   const enthusiasticCue = !negatedPositive && (
     TINY_AVA_ENTHUSIASM_PHRASES.some(hasPhrase) ||
-    (hasAny(TINY_AVA_ENTHUSIASM_WORDS) && (endsWithExclamation || warmCue))
+    (hasUnnegatedAny(TINY_AVA_ENTHUSIASM_WORDS) && (endsWithExclamation || warmCue))
   );
 
   let tone = 'neutral';
@@ -384,26 +514,118 @@ function contextualTinyAvaProsody(text) {
     tone = 'reassuring'; confidence = 0.9;
   } else if (hasAny(TINY_AVA_EMPATHY_WORDS) || TINY_AVA_EMPATHY_PHRASES.some(hasPhrase)) {
     tone = 'empathetic'; confidence = 0.86;
+  } else if (TINY_AVA_NEGATIVE_OUTCOME_PHRASES.some(hasPhrase)) {
+    tone = 'serious'; confidence = 0.48;
   } else if (hasAny(TINY_AVA_FORMAL_WORDS) || hasPhrase('با سلام') || hasPhrase('با احترام')) {
     tone = 'formal'; confidence = 0.72;
   } else if (hasAny(TINY_AVA_CONCERN_WORDS) || hasAny(TINY_AVA_SERIOUS_WORDS)) {
     tone = 'serious'; confidence = 0.64;
-  } else if (hasAny(TINY_AVA_ASSERTIVE_WORDS)) {
-    tone = 'assertive'; confidence = 0.72;
-  } else if (TINY_AVA_PERSUASIVE_PHRASES.some(hasPhrase) || hasAny(TINY_AVA_PERSUASIVE_WORDS)) {
-    tone = 'persuasive'; confidence = 0.68;
+  } else if (hasUnnegatedAny(TINY_AVA_ASSERTIVE_WORDS)) {
+    tone = 'assertive'; confidence = 0.68;
+  } else if (TINY_AVA_PERSUASIVE_PHRASES.some(hasPhrase) || hasUnnegatedAny(TINY_AVA_PERSUASIVE_WORDS)) {
+    tone = 'persuasive'; confidence = 0.66;
   } else if (TINY_AVA_THOUGHTFUL_PHRASES.some(hasPhrase) || hasAny(TINY_AVA_THOUGHTFUL_WORDS)) {
-    tone = 'thoughtful'; confidence = 0.66;
-  } else if (!negatedPositive && (TINY_AVA_SURPRISE_PHRASES.some(hasPhrase) || hasAny(TINY_AVA_SURPRISE_WORDS))) {
-    tone = 'surprised'; confidence = 0.7;
+    tone = 'thoughtful'; confidence = 0.64;
+  } else if (!negatedPositive && (TINY_AVA_SURPRISE_PHRASES.some(hasPhrase) || hasUnnegatedAny(TINY_AVA_SURPRISE_WORDS))) {
+    tone = 'surprised'; confidence = 0.68;
   } else if (enthusiasticCue) {
-    tone = 'enthusiastic'; confidence = 0.75;
+    tone = 'enthusiastic'; confidence = 0.72;
   } else if (warmCue) {
-    tone = 'warm'; confidence = 0.66;
+    tone = 'warm'; confidence = 0.64;
   } else if (hasAny(TINY_AVA_CONVERSATIONAL_WORDS)) {
-    tone = 'conversational'; confidence = 0.55;
+    tone = 'conversational'; confidence = 0.52;
   }
-  return { tone, confidence, ...TINY_AVA_TONE_PROFILES[tone] };
+  return { tone, confidence, evidence: emotionEvidenceFor(text, tone), ...TINY_AVA_TONE_PROFILES[tone] };
+}
+
+function classifyPersianIntent(value, tone, precedingIntent = '') {
+  const text = normalizeTinyAvaText(value);
+  const words = prosodyWordTokens(text);
+  const hasAny = set => words.some(token => set.has(token.key));
+  const hasPhrase = phrase => containsProsodyWordSequence(words, phrase);
+  const begins = pattern => pattern.test(text.trimStart());
+  const persianWordEnd = '(?=$|[\\s،؛,.!?؟])';
+  if (/[?؟]\s*[\]})»”’"']*$/u.test(String(value || '').trim()) ||
+      begins(new RegExp(`^(?:آیا|چرا|چگونه|چطور|کجا|کی|چه|کدام|چند|مگر|می\\s*توان(?:ید|م)?|میشه|می‌شه)${persianWordEnd}`, 'u'))) {
+    return { intent: 'question', confidence: 0.9 };
+  }
+  if (precedingIntent === 'question' && begins(new RegExp(`^(?:بله|آری|خیر|نه|دقیقاً|درست است|حق با شماست)${persianWordEnd}`, 'u'))) {
+    return { intent: 'answer', confidence: 0.76 };
+  }
+  if (new RegExp(`^(?:سلام|درود|صبح بخیر|عصر بخیر|وقت بخیر|خوش آمدید|خوش‌آمدید|با سلام)${persianWordEnd}`, 'u').test(text.trimStart())) {
+    return { intent: 'greeting', confidence: 0.78 };
+  }
+  if (tone === 'reassuring') return { intent: 'reassurance', confidence: 0.82 };
+  if (tone === 'empathetic') return { intent: 'empathy', confidence: 0.78 };
+  const negatedPositiveCue = TINY_AVA_NEGATED_POSITIVE_PHRASES.some(hasPhrase) ||
+    TINY_AVA_NEGATIVE_OUTCOME_PHRASES.some(hasPhrase) ||
+    words.some((token, index) => TINY_AVA_ENTHUSIASM_WORDS.has(token.key) && hasNegationNear(words, index));
+  if (!negatedPositiveCue && (TINY_AVA_ENTHUSIASM_PHRASES.some(hasPhrase) || hasAny(TINY_AVA_ENTHUSIASM_WORDS))) {
+    return { intent: 'congratulation', confidence: 0.68 };
+  }
+  if (TINY_AVA_PERSUASIVE_PHRASES.some(hasPhrase) || words.some((token, index) => TINY_AVA_PERSUASIVE_WORDS.has(token.key) && !hasNegationNear(words, index))) {
+    return { intent: 'suggestion', confidence: 0.68 };
+  }
+  if (['خواهشمند است', 'اقدام فرمایید', 'لطفاً بفرمایید', 'لطفا بفرمایید'].some(hasPhrase) ||
+      /(?:لطفاً|لطفا|خواهشمند|بفرمایید|فرمایید|درخواست می‌کنم|درخواست دارم|ارسال کنید|بررسی کنید|نگه دارید|توجه کنید)/u.test(text)) {
+    return { intent: 'request', confidence: 0.62 };
+  }
+  if (hasAny(TINY_AVA_CONCERN_WORDS) || TINY_AVA_NEGATIVE_OUTCOME_PHRASES.some(hasPhrase)) {
+    return { intent: 'warning', confidence: 0.5 };
+  }
+  if (begins(/^(?:خلاصه|در نهایت|بنابراین|در نتیجه|جمع‌بندی|پس)(?=$|[\s،؛,.!?؟])/u)) {
+    return { intent: 'summary', confidence: 0.7 };
+  }
+  if (begins(/^(?:اما|ولی|با این حال|از طرفی|همچنین|در ادامه|برای نمونه|مثلاً|مثلا)(?=$|[\s،؛,.!?؟])/u)) {
+    return { intent: 'continuation', confidence: 0.55 };
+  }
+  if (tone === 'conversational') return { intent: 'conversation', confidence: 0.46 };
+  return { intent: 'informative', confidence: 0.35 };
+}
+
+function intentEvidenceFor(value, intent) {
+  const text = normalizeTinyAvaText(value);
+  if (intent === 'question') {
+    const queryWord = text.match(/(?:آیا|چرا|چگونه|چطور|کجا|کی|چه|کدام|چند|مگر|می\s*توان(?:ید|م)?|میشه|می‌شه)/u)?.[0];
+    const lastCharacter = Array.from(String(value || '').trim()).reverse().find(character => !TINY_AVA_CLOSING_PUNCTUATION.has(character));
+    return queryWord || (lastCharacter === '?' || lastCharacter === '؟' ? 'نشانهٔ پرسش' : 'ساخت پرسشی جمله');
+  }
+  if (intent === 'answer') return text.match(/^(?:بله|آری|خیر|نه|دقیقاً|درست است|حق با شماست)/u)?.[0] || '';
+  if (intent === 'greeting') return matchingProsodyPhrase(text, ['سلام', 'درود', 'صبح بخیر', 'عصر بخیر', 'وقت بخیر', 'خوش آمدید', 'خوش‌آمدید', 'با سلام']);
+  if (intent === 'reassurance') return matchingProsodyPhrase(text, TINY_AVA_REASSURANCE_PHRASES);
+  if (intent === 'empathy') return matchingProsodyPhrase(text, TINY_AVA_EMPATHY_PHRASES) || matchingProsodyWord(text, TINY_AVA_EMPATHY_WORDS);
+  if (intent === 'congratulation') return matchingProsodyPhrase(text, TINY_AVA_ENTHUSIASM_PHRASES) || matchingProsodyWord(text, TINY_AVA_ENTHUSIASM_WORDS, true);
+  if (intent === 'suggestion') return matchingProsodyPhrase(text, TINY_AVA_PERSUASIVE_PHRASES) || matchingProsodyWord(text, TINY_AVA_PERSUASIVE_WORDS, true);
+  if (intent === 'request') return text.match(/(?:لطفاً|لطفا|خواهشمند(?: است|م)?|بفرمایید|فرمایید|درخواست می‌کنم|درخواست دارم|ارسال کنید|بررسی کنید|نگه دارید|توجه کنید)/u)?.[0] || '';
+  if (intent === 'warning') return matchingProsodyPhrase(text, TINY_AVA_NEGATIVE_OUTCOME_PHRASES) ||
+    matchingProsodyWord(text, TINY_AVA_CONCERN_WORDS) || matchingProsodyWord(text, TINY_AVA_SERIOUS_WORDS);
+  if (intent === 'summary') return text.match(/^(?:خلاصه|در نهایت|بنابراین|در نتیجه|جمع‌بندی|پس)/u)?.[0] || '';
+  if (intent === 'continuation') return text.match(/^(?:اما|ولی|با این حال|از طرفی|همچنین|در ادامه|برای نمونه|مثلاً|مثلا)/u)?.[0] || '';
+  if (intent === 'conversation') return matchingProsodyWord(text, TINY_AVA_CONVERSATIONAL_WORDS);
+  return '';
+}
+
+function contextualToneFromNeighbors(currentTone, contextBefore, contextAfter, text) {
+  if (currentTone !== 'neutral') return { tone: 'neutral', confidence: 0, evidence: [] };
+  const previous = contextBefore ? contextualTinyAvaProsody(contextBefore) : null;
+  const next = contextAfter ? contextualTinyAvaProsody(contextAfter) : null;
+  const strong = profile => profile && profile.tone !== 'neutral' && profile.confidence >= 0.58;
+  if (strong(previous) && strong(next) && previous.tone === next.tone) {
+    return {
+      tone: previous.tone,
+      confidence: Math.min(previous.confidence, next.confidence) * 0.65,
+      evidence: [contextBefore, contextAfter].filter(Boolean).map(value => `بافت هم‌لحن: ${String(value).slice(0, 100)}`)
+    };
+  }
+  const continuation = /^(?:و|همچنین|در ادامه|از این رو|بنابراین|پس|اما|ولی|با این حال|این موضوع|چنین|همین طور)(?=$|[\s،؛,.!?؟])/u.test(String(text || '').trimStart());
+  if (continuation && strong(previous)) {
+    return {
+      tone: previous.tone,
+      confidence: previous.confidence * 0.45,
+      evidence: [`پیوستگی با جملهٔ قبل: ${String(contextBefore).slice(0, 100)}`]
+    };
+  }
+  return { tone: 'neutral', confidence: 0, evidence: [] };
 }
 
 function tinyAvaTerminalProsody(text) {
@@ -423,54 +645,266 @@ function tinyAvaSentenceLengthProsody(text) {
   return { speedScale: 1, pitchRangeScale: 1, pauseScale: 1 };
 }
 
-/** Small, text-only Persian sentence analysis. It never edits or returns replacement speech text. */
-export function analyzePersianDeliveryProsody(value, { includeContext = true } = {}) {
-  const context = includeContext
-    ? contextualTinyAvaProsody(value)
-    : { tone: 'neutral', confidence: 0, ...TINY_AVA_TONE_PROFILES.neutral };
-  const strength = Math.max(0, Math.min(1, Number(context.confidence) || 0));
-  const contextual = {
-    speedScale: 1 + (context.speedScale - 1) * strength,
-    pitchShiftOffset: context.pitchShiftOffset * strength,
-    pitchRangeScale: 1 + (context.pitchRangeScale - 1) * strength,
-    intensityScale: 1 + (context.intensityScale - 1) * strength,
-    pauseScale: 1 + (context.pauseScale - 1) * strength
+const PERSIAN_SPEECH_TAG_VALUES = Object.freeze({
+  emotion: new Set(['empathetic', 'reassuring', 'surprised', 'enthusiastic', 'thoughtful', 'serious', 'warm']),
+  register: new Set(['formal', 'semi-formal', 'conversational']),
+  intent: new Set(['question', 'answer', 'greeting', 'reassurance', 'empathy', 'congratulation', 'suggestion', 'request', 'warning', 'summary', 'continuation', 'conversation'])
+});
+
+function normalizeTagEvidence(value) {
+  return Array.from(Array.isArray(value) ? value : [value])
+    .filter(item => typeof item === 'string' && item.trim())
+    .map(item => item.trim().slice(0, 120))
+    .slice(0, 2);
+}
+
+function createPersianSpeechTags({
+  emotion, confidence, emotionEvidence,
+  register, registerConfidence, registerEvidence,
+  intent, intentConfidence, intentEvidence
+}) {
+  const tags = [];
+  if (PERSIAN_SPEECH_TAG_VALUES.emotion.has(emotion) && confidence >= 0.52) {
+    tags.push({ type: 'emotion', value: emotion, confidence: Math.max(0, Math.min(1, confidence)), evidence: normalizeTagEvidence(emotionEvidence) });
+  }
+  if (PERSIAN_SPEECH_TAG_VALUES.register.has(register) && registerConfidence >= 0.4) {
+    tags.push({ type: 'register', value: register, confidence: Math.max(0, Math.min(1, registerConfidence)), evidence: normalizeTagEvidence(registerEvidence) });
+  }
+  if (PERSIAN_SPEECH_TAG_VALUES.intent.has(intent) && intentConfidence >= 0.48) {
+    tags.push({ type: 'intent', value: intent, confidence: Math.max(0, Math.min(1, intentConfidence)), evidence: normalizeTagEvidence(intentEvidence) });
+  }
+  return tags;
+}
+
+const PERSIAN_SPEECH_TAG_THRESHOLDS = Object.freeze({ emotion: 0.52, register: 0.4, intent: 0.48 });
+const PERSIAN_SPEECH_TAG_WEIGHTS = Object.freeze({ emotion: 0.8, register: 0.72, intent: 0.7 });
+
+/** Convert the exact allowlisted analysis tags into conservative engine controls. */
+export function resolvePersianSpeechTagControls(tags = []) {
+  const controls = { speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 };
+  const profileByType = {
+    emotion: TINY_AVA_TONE_PROFILES,
+    register: TINY_AVA_REGISTER_PROFILES,
+    intent: TINY_AVA_INTENT_PROFILES
   };
-  const terminal = tinyAvaTerminalProsody(value);
-  const length = tinyAvaSentenceLengthProsody(value);
+  const strongestByType = new Map();
+  for (const tag of Array.from(tags || [])) {
+    if (!tag || !PERSIAN_SPEECH_TAG_VALUES[tag.type]?.has(tag.value)) continue;
+    const confidence = Number(tag.confidence);
+    if (!Number.isFinite(confidence) || confidence < PERSIAN_SPEECH_TAG_THRESHOLDS[tag.type]) continue;
+    const boundedConfidence = Math.max(0, Math.min(1, confidence));
+    const previous = strongestByType.get(tag.type);
+    if (!previous || boundedConfidence > previous.confidence) strongestByType.set(tag.type, { ...tag, confidence: boundedConfidence });
+  }
+  for (const [type, tag] of strongestByType) {
+    const profile = profileByType[type][tag.value];
+    if (!profile) continue;
+    const weight = Math.min(1, tag.confidence * PERSIAN_SPEECH_TAG_WEIGHTS[type]);
+    controls.speedScale *= Math.pow(profile.speedScale, weight);
+    controls.pitchShiftOffset += profile.pitchShiftOffset * weight;
+    controls.pitchRangeScale *= Math.pow(profile.pitchRangeScale, weight);
+    controls.intensityScale *= Math.pow(profile.intensityScale, weight);
+    controls.pauseScale *= Math.pow(profile.pauseScale, weight);
+  }
+  controls.speedScale = Math.max(0.88, Math.min(1.12, controls.speedScale));
+  controls.pitchShiftOffset = Math.max(-0.1, Math.min(0.1, controls.pitchShiftOffset));
+  controls.pitchRangeScale = Math.max(0.82, Math.min(1.25, controls.pitchRangeScale));
+  controls.intensityScale = Math.max(0.92, Math.min(1.08, controls.intensityScale));
+  controls.pauseScale = Math.max(0.78, Math.min(1.3, controls.pauseScale));
+  return controls;
+}
+
+/** Parse only the local director's allowlisted [[type:value]] inline tags. */
+export function parsePersianSpeechTagMarkup(value, confidence = 0.72) {
+  const tags = [];
+  const requestedConfidence = Number(confidence);
+  const defaultConfidence = Number.isFinite(requestedConfidence)
+    ? Math.max(0, Math.min(1, requestedConfidence))
+    : 0.72;
+  for (const match of String(value || '').matchAll(/\[\[(emotion|register|intent)\s*:\s*([^\]]+)\]\]/giu)) {
+    const type = match[1].toLowerCase();
+    const tagValue = match[2].trim().toLowerCase();
+    if (PERSIAN_SPEECH_TAG_VALUES[type]?.has(tagValue)) tags.push({ type, value: tagValue, confidence: defaultConfidence });
+  }
+  return tags;
+}
+
+/** Serialize only this director's allowlisted control tags; tags are never spoken as text. */
+export function formatPersianSpeechTagMarkup(tags = []) {
+  return Array.from(tags || []).filter(tag => tag && PERSIAN_SPEECH_TAG_VALUES[tag.type]?.has(tag.value))
+    .map(tag => `[[${tag.type}:${tag.value}]]`).join('');
+}
+
+/** Conservative, text-only direction: it describes delivery but never rewrites the spoken words. */
+export function analyzePersianDeliveryProsody(value, {
+  includeContext = true,
+  contextBefore = '',
+  contextAfter = '',
+  documentRegister = '',
+  registerSource = 'local',
+  precedingIntent = ''
+} = {}) {
+  const text = String(value || '');
+  const context = includeContext
+    ? contextualTinyAvaProsody(text)
+    : { tone: 'neutral', confidence: 0, ...TINY_AVA_TONE_PROFILES.neutral };
+  const terminal = tinyAvaTerminalProsody(text);
+  const length = tinyAvaSentenceLengthProsody(text);
+  const localRegister = includeContext ? classifyPersianRegister(text) : { register: 'neutral', confidence: 0, evidence: 0 };
+  let register = localRegister.register;
+  let registerConfidence = localRegister.confidence;
+  let detectedRegisterSource = register === 'neutral' ? 'none' : 'sentence';
+  if (includeContext && register === 'neutral' && ['formal', 'semi-formal', 'conversational'].includes(documentRegister)) {
+    register = documentRegister;
+    registerConfidence = registerSource === 'paragraph' ? 0.46 : 0.36;
+    detectedRegisterSource = registerSource;
+  }
+  const intent = includeContext
+    ? classifyPersianIntent(text, context.tone, precedingIntent)
+    : { intent: 'informative', confidence: 0 };
+  const contextualTone = includeContext
+    ? contextualToneFromNeighbors(context.tone, contextBefore, contextAfter, text)
+    : { tone: 'neutral', confidence: 0 };
+  const emotionSource = context.tone !== 'neutral'
+    ? { tone: context.tone, confidence: context.confidence, evidence: context.evidence }
+    : contextualTone;
+  const emotion = PERSIAN_SPEECH_TAG_VALUES.emotion.has(emotionSource.tone) ? emotionSource.tone : 'neutral';
+  let registerEvidence = registerEvidenceFor(text, register);
+  if (!registerEvidence && detectedRegisterSource !== 'sentence') {
+    const contextualRegisterText = [contextBefore, contextAfter].find(candidate => registerEvidenceFor(candidate, register));
+    const phrase = contextualRegisterText ? registerEvidenceFor(contextualRegisterText, register) : '';
+    registerEvidence = phrase ? `بافت ${detectedRegisterSource}: ${phrase}` : `سبک غالب در بافت ${detectedRegisterSource}`;
+  }
+  const emotionEvidence = emotionSource.evidence || emotionEvidenceFor(text, emotion);
+  const intentEvidence = intentEvidenceFor(text, intent.intent);
+  const tags = createPersianSpeechTags({
+    emotion,
+    confidence: emotionSource.confidence,
+    emotionEvidence,
+    register,
+    registerConfidence,
+    registerEvidence,
+    intent: intent.intent,
+    intentConfidence: intent.confidence,
+    intentEvidence
+  });
+  const tagControls = resolvePersianSpeechTagControls(tags);
+  const combined = {
+    speedScale: terminal.speedScale * length.speedScale * tagControls.speedScale,
+    pitchShiftOffset: terminal.pitchShiftOffset + tagControls.pitchShiftOffset,
+    pitchRangeScale: terminal.pitchRangeScale * length.pitchRangeScale * tagControls.pitchRangeScale,
+    intensityScale: terminal.intensityScale * tagControls.intensityScale,
+    pauseScale: terminal.pauseScale * length.pauseScale * tagControls.pauseScale
+  };
   return {
     tone: context.tone,
+    emotion,
     confidence: context.confidence,
-    speedScale: contextual.speedScale * terminal.speedScale * length.speedScale,
-    pitchShiftOffset: contextual.pitchShiftOffset + terminal.pitchShiftOffset,
-    pitchRangeScale: contextual.pitchRangeScale * terminal.pitchRangeScale * length.pitchRangeScale,
-    intensityScale: contextual.intensityScale * terminal.intensityScale,
-    pauseScale: contextual.pauseScale * terminal.pauseScale * length.pauseScale
+    contextualTone: contextualTone.tone,
+    contextConfidence: contextualTone.confidence,
+    register,
+    registerConfidence,
+    registerSource: detectedRegisterSource,
+    intent: intent.intent,
+    intentConfidence: intent.confidence,
+    tags,
+    tagMarkup: formatPersianSpeechTagMarkup(tags),
+    tagControls,
+    emphasisWordIndexes: includeContext ? tinyAvaEmphasisWordIndexes(text) : [],
+    speedScale: combined.speedScale,
+    pitchShiftOffset: combined.pitchShiftOffset,
+    pitchRangeScale: combined.pitchRangeScale,
+    intensityScale: combined.intensityScale,
+    pauseScale: combined.pauseScale
   };
 }
 
-function smoothDeliveryProsody(current, previous) {
-  if (!previous) return current;
-  const targetWeight = current.tone === previous.tone ? 0.94 : current.tone === 'neutral' ? 0.82 : 0.86;
-  const blended = { ...current };
-  for (const key of TINY_AVA_DELIVERY_PROSODY_KEYS) {
-    blended[key] = previous[key] * (1 - targetWeight) + current[key] * targetWeight;
+function dominantRegister(profiles) {
+  const totals = new Map();
+  for (const profile of profiles) {
+    if (!profile || !['formal', 'semi-formal', 'conversational'].includes(profile.register)) continue;
+    totals.set(profile.register, (totals.get(profile.register) || 0) + Math.max(0.5, Number(profile.evidence) || 0.5));
   }
-  return blended;
+  const ranked = Array.from(totals.entries()).sort((left, right) => right[1] - left[1]);
+  const total = ranked.reduce((sum, entry) => sum + entry[1], 0);
+  if (!ranked.length || ranked[0][1] < 1.8 || ranked[0][1] / total < 0.55) return '';
+  return ranked[0][0];
 }
 
-/** Apply mild release/onset smoothing between sentence-level cues; strong words remain intact. */
+/** Analyze whole-text/neighbor context and return one tag/prosody record per source sentence group. */
 export function analyzePersianDeliverySequence(sentences) {
-  let previous = null;
-  return Array.from(sentences || [], rawValue => {
+  const sourceItems = Array.from(sentences || [], rawValue => {
     const item = rawValue && typeof rawValue === 'object' ? rawValue : null;
-    if (item && item.paragraphBreakBefore) previous = null;
-    const text = item ? item.text : rawValue;
-    const current = analyzePersianDeliveryProsody(text);
-    const smoothed = smoothDeliveryProsody(current, previous);
-    previous = smoothed;
-    return smoothed;
+    return {
+      text: String(item ? item.text || '' : rawValue || ''),
+      analysisText: item && typeof item.analysisText === 'string' ? item.analysisText : null,
+      sentenceGroupId: item && item.sentenceGroupId !== undefined ? item.sentenceGroupId : null,
+      paragraphBreakBefore: !!(item && item.paragraphBreakBefore)
+    };
   });
+  if (!sourceItems.length) return [];
+  const items = [];
+  const sourceToLogical = [];
+  for (const item of sourceItems) {
+    const previous = items[items.length - 1];
+    const sameSentenceGroup = item.sentenceGroupId !== null && previous &&
+      previous.sentenceGroupId === item.sentenceGroupId && !item.paragraphBreakBefore;
+    if (sameSentenceGroup) {
+      sourceToLogical.push(items.length - 1);
+      continue;
+    }
+    items.push({
+      text: item.analysisText === null ? item.text : item.analysisText,
+      sentenceGroupId: item.sentenceGroupId,
+      paragraphBreakBefore: item.paragraphBreakBefore
+    });
+    sourceToLogical.push(items.length - 1);
+  }
+
+  const paragraphIds = [];
+  let paragraphId = 0;
+  items.forEach((item, index) => {
+    if (index > 0 && item.paragraphBreakBefore) paragraphId++;
+    paragraphIds.push(paragraphId);
+  });
+  const localRegisters = items.map(item => classifyPersianRegister(item.text));
+  const documentRegister = dominantRegister(localRegisters);
+  const paragraphRegisters = new Map();
+  for (const id of new Set(paragraphIds)) {
+    const indexes = paragraphIds.map((candidate, index) => candidate === id ? index : -1).filter(index => index >= 0);
+    paragraphRegisters.set(id, dominantRegister(indexes.map(index => localRegisters[index])));
+  }
+  const analyses = items.map((item, index) => {
+    const previousIndex = index > 0 && paragraphIds[index - 1] === paragraphIds[index] ? index - 1 : -1;
+    const nextIndex = index + 1 < items.length && paragraphIds[index + 1] === paragraphIds[index] ? index + 1 : -1;
+    const register = paragraphRegisters.get(paragraphIds[index]) || documentRegister;
+    const registerSource = paragraphRegisters.get(paragraphIds[index]) ? 'paragraph' : 'document';
+    const preceding = previousIndex >= 0 ? items[previousIndex].text : '';
+    const following = nextIndex >= 0 ? items[nextIndex].text : '';
+    const previousAnalysis = previousIndex >= 0 ? analyzePersianDeliveryProsody(preceding) : null;
+    return analyzePersianDeliveryProsody(item.text, {
+      contextBefore: preceding,
+      contextAfter: following,
+      documentRegister: register,
+      registerSource,
+      precedingIntent: previousAnalysis ? previousAnalysis.intent : ''
+    });
+  });
+
+  return sourceToLogical.map(index => analyses[index]);
+}
+
+/** Match the modest sentence gaps used by the bundled Piper/eSpeak engines. */
+function persianSentencePauseMs(value) {
+  const punctuation = String(value || '').trimEnd().replace(/["')\]»”’}]+$/u, '').trimEnd().match(/[.!?؟…؛;]+$/u)?.[0] || '';
+  let pause = 0;
+  for (const mark of punctuation) {
+    if (mark === '?' || mark === '؟') pause = Math.max(pause, 250);
+    else if (mark === '!') pause = Math.max(pause, 210);
+    else if (mark === '…') pause = Math.max(pause, 360);
+    else if (mark === '.' || mark === '؛' || mark === ';') pause = Math.max(pause, 180);
+  }
+  return pause;
 }
 
 /** Split unchanged source text for engines that need one inference call per sentence. */
@@ -482,15 +916,22 @@ export function segmentPersianDeliveryText(value, maxChars = 260) {
   const chunks = [];
   const terminal = new Set(['.', '!', '?', '؟', '…', '؛', ';']);
   const closing = new Set(['"', "'", ')', ']', '}', '»', '”', '’']);
+  let nextSentenceGroupId = 0;
 
-  const appendBounded = (value, pauseAfterMs = 0) => {
+  const appendBounded = (value, pauseAfterMs = 0, sentenceGroupId = nextSentenceGroupId++) => {
     const sentence = String(value || '').trim();
     if (!sentence) return;
     const words = sentence.match(/\S+/gu) || [];
     let fragment = '';
+    const push = (text, pause) => chunks.push({
+      text,
+      pauseAfterMs: Math.max(0, Math.min(2600, Math.round(Number(pause) || 0))),
+      analysisText: sentence,
+      sentenceGroupId
+    });
     const flush = pause => {
       if (!fragment) return;
-      chunks.push({ text: fragment, pauseAfterMs: Math.max(0, Math.min(2600, Math.round(Number(pause) || 0))) });
+      push(fragment, pause);
       fragment = '';
     };
     for (const word of words) {
@@ -500,7 +941,7 @@ export function segmentPersianDeliveryText(value, maxChars = 260) {
         for (let offset = 0; offset < characters.length; offset += limit) {
           const part = characters.slice(offset, offset + limit).join('');
           const finalPart = offset + limit >= characters.length;
-          chunks.push({ text: part, pauseAfterMs: finalPart ? Math.max(0, Math.min(2600, Math.round(Number(pauseAfterMs) || 0))) : 30 });
+          push(part, finalPart ? pauseAfterMs : 30);
         }
         continue;
       }
@@ -520,7 +961,8 @@ export function segmentPersianDeliveryText(value, maxChars = 260) {
         while (end < line.length && terminal.has(line[end])) end++;
         while (end < line.length && closing.has(line[end])) end++;
         if (end < line.length && !/\s/u.test(line[end])) continue;
-        appendBounded(line.slice(start, end));
+        const sentence = line.slice(start, end);
+        appendBounded(sentence, persianSentencePauseMs(sentence));
         while (end < line.length && /\s/u.test(line[end])) end++;
         start = end;
         index = start - 1;
@@ -539,6 +981,64 @@ export function segmentPersianDeliveryText(value, maxChars = 260) {
     }
   });
   return chunks;
+}
+
+function speechAnalysisSourceText(value) {
+  return stripSpeechMarkupTags(String(value || '')
+    .replace(/\[\[(?:تأکید|emphasis|کشیده|stretch)\s*:\s*([\s\S]*?)\]\]/giu, '$1')
+    .replace(/\[\[(آه|اوه|هوم)\]\]/gu, '$1')
+    .replace(/\[\[sigh\]\]/giu, 'آه')
+    .replace(/\[\[[\s\S]*?\]\]/gu, ' ')
+    .replace(/\[\[[\s\S]*$/gu, ' '));
+}
+
+/**
+ * Build the local speech-director plan. Original input is retained unchanged;
+ * numbers/cues are normalized only in `spokenText`, and allowlisted direction
+ * tags are attached to sentence records instead of being sent to phonemizers.
+ */
+export function analyzePersianSpeechText(value, maxChars = 260) {
+  const originalText = String(value || '');
+  const cleanedText = speechAnalysisSourceText(originalText);
+  const spokenText = expandPersianNumbers(cleanedText);
+  const segmentationText = spokenText.replace(/\r\n?/gu, '\n')
+    .split(/\n[ \t]*\n+/u)
+    .map(paragraph => paragraph.replace(/\n+/gu, ' '))
+    .join('\n\n');
+  const chunks = segmentPersianDeliveryText(segmentationText, maxChars);
+  const profiles = analyzePersianDeliverySequence(chunks);
+  const segments = chunks.map((chunk, index) => {
+    const prosody = profiles[index] || analyzePersianDeliveryProsody(chunk.analysisText || chunk.text);
+    const tags = Array.isArray(prosody.tags) ? prosody.tags : [];
+    return {
+      text: chunk.text,
+      sentenceText: chunk.analysisText || chunk.text,
+      pauseAfterMs: chunk.pauseAfterMs,
+      paragraphBreakBefore: !!chunk.paragraphBreakBefore,
+      sentenceGroupId: chunk.sentenceGroupId,
+      tags,
+      tagMarkup: formatPersianSpeechTagMarkup(tags),
+      prosody
+    };
+  });
+  const seenGroups = new Set();
+  let taggedText = '';
+  segments.forEach((segment, index) => {
+    const groupId = segment.sentenceGroupId === undefined ? `sentence-${index}` : segment.sentenceGroupId;
+    const firstInGroup = !seenGroups.has(groupId);
+    seenGroups.add(groupId);
+    if (index) taggedText += segment.paragraphBreakBefore ? '\n\n' : ' ';
+    if (firstInGroup && segment.tagMarkup) taggedText += `${segment.tagMarkup} `;
+    taggedText += segment.text;
+  });
+  return {
+    mode: 'local-text-rules',
+    originalText,
+    spokenText,
+    taggedText,
+    segments,
+    tags: Array.from(new Map(segments.flatMap(segment => segment.tags).map(tag => [`${tag.type}:${tag.value}`, tag])).values())
+  };
 }
 
 /** Parse local, user-edited `word = preferred pronunciation` entries. This is a pronunciation dictionary, not model fine-tuning. */
@@ -591,24 +1091,9 @@ export function applyPersianPronunciationLexicon(value, entries = []) {
 }
 
 const TINY_AVA_PAUSE_AFTER_SENTENCE = Object.freeze({
-  '.': 330, '!': 365, '?': 390, '؟': 390, '…': 540
+  '.': 330, '!': 365, '?': 390, '؟': 390, '…': 540, ';': 250
 });
 const TINY_AVA_CLOSING_PUNCTUATION = new Set(['"', "'", ')', ']', '}', '»', '”', '’']);
-
-function tinyAvaSentenceProsody(text, baseOptions = {}, autoTextProsody = true, previousProsody = null) {
-  const rawProsody = analyzePersianDeliveryProsody(text, { includeContext: autoTextProsody });
-  const prosody = autoTextProsody ? smoothDeliveryProsody(rawProsody, previousProsody) : rawProsody;
-  return {
-    ...baseOptions,
-    speedScale: (Number(baseOptions.speedScale) || 1) * prosody.speedScale,
-    pitchShiftOffset: (Number(baseOptions.pitchShiftOffset) || 0) + prosody.pitchShiftOffset,
-    pitchRangeScale: (Number(baseOptions.pitchRangeScale) || 1) * prosody.pitchRangeScale,
-    intensityScale: (Number(baseOptions.intensityScale) || 1) * prosody.intensityScale,
-    pauseScale: (Number(baseOptions.pauseScale) || 1) * prosody.pauseScale,
-    tone: prosody.tone,
-    _deliveryProsody: prosody
-  };
-}
 
 function tinyAvaSegment(text, pauseAfterMs, options) {
   return {
@@ -622,6 +1107,11 @@ function tinyAvaSegment(text, pauseAfterMs, options) {
     intensityScale: Number(options.intensityScale) || 1,
     pauseScale: Number(options.pauseScale) || 1,
     tone: typeof options.tone === 'string' ? options.tone : 'neutral',
+    emotion: typeof options.emotion === 'string' ? options.emotion : 'neutral',
+    register: typeof options.register === 'string' ? options.register : 'neutral',
+    intent: typeof options.intent === 'string' ? options.intent : 'informative',
+    tags: Array.isArray(options.tags) ? options.tags : [],
+    tagMarkup: typeof options.tagMarkup === 'string' ? options.tagMarkup : '',
     emphasisWordIndexes: Array.isArray(options.emphasisWordIndexes) ? options.emphasisWordIndexes : []
   };
 }
@@ -668,34 +1158,61 @@ function appendBoundedTinyAvaSegment(output, rawText, pauseAfterMs, options, max
 function splitTinyAvaLine(value, options, maxChars, autoTextProsody, manualEmphasisPhrases) {
   const line = normalizeTinyAvaText(value);
   if (!line) return [];
-  const output = [];
+  const sentences = [];
   let buffer = '';
-  let previousProsody = null;
   for (let index = 0; index < line.length; index++) {
     const character = line[index];
     buffer += character;
     if (!Object.prototype.hasOwnProperty.call(TINY_AVA_PAUSE_AFTER_SENTENCE, character)) continue;
-    let pause = TINY_AVA_PAUSE_AFTER_SENTENCE[character];
+    let pauseAfterMs = TINY_AVA_PAUSE_AFTER_SENTENCE[character];
     let next = index + 1;
     while (next < line.length && Object.prototype.hasOwnProperty.call(TINY_AVA_PAUSE_AFTER_SENTENCE, line[next])) {
       buffer += line[next];
-      pause = Math.max(pause, TINY_AVA_PAUSE_AFTER_SENTENCE[line[next]]);
+      pauseAfterMs = Math.max(pauseAfterMs, TINY_AVA_PAUSE_AFTER_SENTENCE[line[next]]);
       next++;
     }
     while (next < line.length && TINY_AVA_CLOSING_PUNCTUATION.has(line[next])) {
       buffer += line[next];
       next++;
     }
-    const sentenceOptions = tinyAvaSentenceProsody(buffer, options, autoTextProsody, previousProsody);
-    previousProsody = sentenceOptions._deliveryProsody;
-    appendBoundedTinyAvaSegment(output, buffer, pause, sentenceOptions, maxChars, manualEmphasisPhrases);
+    sentences.push({ text: buffer, pauseAfterMs });
     buffer = '';
     index = next - 1;
   }
-  if (buffer.trim()) {
-    const sentenceOptions = tinyAvaSentenceProsody(buffer, options, autoTextProsody, previousProsody);
-    appendBoundedTinyAvaSegment(output, buffer, 0, sentenceOptions, maxChars, manualEmphasisPhrases);
-  }
+  if (buffer.trim()) sentences.push({ text: buffer, pauseAfterMs: 0 });
+  if (!sentences.length) return [];
+  const hasSpeechPlan = Array.isArray(options.directionGroups) && options.directionGroups.length > 0;
+  const profiles = autoTextProsody && !hasSpeechPlan
+    ? analyzePersianDeliverySequence(sentences)
+    : null;
+  const output = [];
+  sentences.forEach((sentence, index) => {
+    const directionIndex = options.directionState ? options.directionState.index : -1;
+    const direction = directionIndex >= 0 ? options.directionGroups[directionIndex] : null;
+    const prosody = profiles ? profiles[index] : null;
+    const directionTags = direction && Array.isArray(direction.tags) ? direction.tags : null;
+    const sentenceTags = directionTags || (prosody && Array.isArray(prosody.tags) ? prosody.tags : []);
+    const sentenceOptions = {
+      ...options,
+      speedScale: Number(options.speedScale) || 1,
+      pitchShiftOffset: Number(options.pitchShiftOffset) || 0,
+      pitchRangeScale: Number(options.pitchRangeScale) || 1,
+      intensityScale: Number(options.intensityScale) || 1,
+      pauseScale: Number(options.pauseScale) || 1,
+      tone: direction
+        ? (sentenceTags.find(tag => tag.type === 'emotion')?.value || 'neutral')
+        : prosody ? prosody.tone : 'neutral',
+      emotion: sentenceTags.find(tag => tag.type === 'emotion')?.value || 'neutral',
+      register: sentenceTags.find(tag => tag.type === 'register')?.value || 'neutral',
+      intent: sentenceTags.find(tag => tag.type === 'intent')?.value || 'informative',
+      tags: sentenceTags,
+      tagMarkup: direction && direction.tagMarkup || formatPersianSpeechTagMarkup(sentenceTags)
+    };
+    appendBoundedTinyAvaSegment(output, sentence.text, sentence.pauseAfterMs, sentenceOptions, maxChars, manualEmphasisPhrases);
+    const sentenceEnd = Array.from(sentence.text.trim()).reverse().find(character => !TINY_AVA_CLOSING_PUNCTUATION.has(character));
+    const sentenceHasTerminal = '.!?؟…;'.includes(sentenceEnd || '');
+    if (options.directionState && sentenceHasTerminal) options.directionState.index++;
+  });
   return output;
 }
 
@@ -704,12 +1221,14 @@ function splitTinyAvaPlainText(value, options, maxChars, autoTextProsody, manual
   const output = [];
   for (let index = 0; index < paragraphs.length; index++) {
     const paragraph = paragraphs[index].replace(/\n+/gu, ' ');
+    const directionIndexBefore = options.directionState ? options.directionState.index : -1;
     const paragraphSegments = splitTinyAvaLine(paragraph, options, maxChars, autoTextProsody, manualEmphasisPhrases);
     if (!paragraphSegments.length) continue;
     const hasFollowingParagraph = paragraphs.slice(index + 1).some(block => block.trim());
     if (hasFollowingParagraph) {
       const last = paragraphSegments[paragraphSegments.length - 1];
       last.pauseAfterMs = Math.max(last.pauseAfterMs, 610);
+      if (options.directionState && options.directionState.index === directionIndexBefore) options.directionState.index++;
     }
     output.push(...paragraphSegments);
   }
@@ -719,7 +1238,25 @@ function splitTinyAvaPlainText(value, options, maxChars, autoTextProsody, manual
 /** Parse punctuation timing, conservative text prosody, emphasis, and optional inline cues for local tiny-ava output. */
 export function segmentTinyAvaText(value, maxChars = 180, prosodyOptions = {}) {
   const limit = Math.max(48, Math.min(360, Math.trunc(Number(maxChars) || 180)));
-  const autoTextProsody = !prosodyOptions || prosodyOptions.autoTextProsody !== false;
+  const settings = prosodyOptions && typeof prosodyOptions === 'object' ? prosodyOptions : {};
+  const autoTextProsody = settings.autoTextProsody !== false;
+  const rawSpeechPlan = Array.isArray(settings.speechPlan)
+    ? settings.speechPlan
+    : settings.speechPlan && Array.isArray(settings.speechPlan.segments) ? settings.speechPlan.segments : [];
+  const directionGroups = [];
+  const groupIndexes = new Map();
+  rawSpeechPlan.forEach((segment, index) => {
+    const groupId = segment && segment.sentenceGroupId !== undefined ? segment.sentenceGroupId : `sentence-${index}`;
+    let groupIndex = groupIndexes.get(groupId);
+    if (groupIndex === undefined) {
+      groupIndex = directionGroups.length;
+      groupIndexes.set(groupId, groupIndex);
+      directionGroups.push({ tags: Array.isArray(segment && segment.tags) ? segment.tags : [], tagMarkup: segment && segment.tagMarkup || '' });
+    }
+  });
+  const directionOptions = directionGroups.length
+    ? { ...settings, directionGroups, directionState: { index: 0 } }
+    : settings;
   const manualEmphasisPhrases = [];
   const sourceText = stripSpeechMarkupTags(value)
     .replace(/\[\[(?:تأکید|emphasis)\s*:\s*([\s\S]*?)\]\]/giu, (_cue, phrase) => {
@@ -739,7 +1276,7 @@ export function segmentTinyAvaText(value, maxChars = 180, prosodyOptions = {}) {
   let pendingLeadingPause = 0;
   let cursor = 0;
   const appendSpeech = (text, options = {}) => {
-    const segments = splitTinyAvaPlainText(text, options, limit, autoTextProsody, manualEmphasisPhrases);
+    const segments = splitTinyAvaPlainText(text, { ...directionOptions, ...options }, limit, autoTextProsody, manualEmphasisPhrases);
     if (!segments.length) return;
     const previous = output[output.length - 1];
     if (previous && previous.pauseAfterMs === 0) previous.pauseAfterMs = 55;

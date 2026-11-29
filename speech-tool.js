@@ -33,6 +33,7 @@
     mana: { title: 'مانا · صدای مردانهٔ استودیویی', modelIndex: 2 }
   };
   const DEFAULT_TINY_AVA_VOICE = 'parisa';
+  const VOICE_AUDITION_TEXT = 'درود، روزتان بخیر. درخواست شما ثبت شد و نتیجه را تا ساعت ۱۴:۳۰ اعلام می‌کنیم. آیا مورد دیگری هست؟ سپاس از همراهی‌تان.';
   const state = {
     recognitionCtor: null,
     recognitionStatus: 'checking',
@@ -69,6 +70,9 @@
     ttsAudioUrl: '',
     ttsSynthesisRate: 1,
     ttsChunks: [],
+    speechAnalysisPlan: null,
+    speechAnalysisSource: '',
+    speechAnalysisBusy: false,
     ttsChunkIndex: 0,
     pendingSpeechLaunch: null,
     speechReturnToDebt: false,
@@ -215,11 +219,20 @@
               <small class="speech-cue-note">عددها و چند واژهٔ مهم به‌طور ملایم تأکید می‌شوند؛ برای نام یا عبارت خاص آن را انتخاب کنید و «تأکید» را بزنید. «آه/اوه/هوم» واژه‌اند؛ [[نفس]] فقط نویز نرم و مکث کوتاه است، نه صدای ضبط‌شده. [[کشیده:واژه]] عبارت را کندتر می‌خواند.</small>
             </div>
             <div class="speech-meta"><span id="speechTtsChars">۰ نویسه</span><span id="speechTtsWords">۰ واژه</span></div>
+            <div class="speech-analysis-actions">
+              <button id="speechTtsAnalyze" class="btn ghost sm" type="button">تحلیل متن و برچسب‌های اجرا</button>
+              <small>برچسب‌ها به متن اصلی افزوده یا بلندخوانی نمی‌شوند؛ موتور گفتار آن‌ها را برای کنترل لحن مصرف می‌کند.</small>
+            </div>
+            <div id="speechTtsAnalysis" class="speech-analysis-result" hidden aria-live="polite"></div>
 
             <div class="speech-settings">
               <div class="speech-setting voice-select">
                 <label for="speechVoice">صدای فارسی محلی</label>
                 <select id="speechVoice" class="inp" disabled aria-label="انتخاب صدای فارسی محلی"><option value="">در حال آماده‌سازی صداهای محلی…</option></select>
+                <div class="speech-voice-audition-row">
+                  <button id="speechVoicePreview" class="btn ghost sm" type="button" disabled>شنیدن نمونهٔ یکسان از این صدا</button>
+                  <small>متن نمونه ثابت است؛ حالت لحنِ انتخاب‌شده برای مقایسه اعمال می‌شود و متن اصلی تغییر نمی‌کند.</small>
+                </div>
               </div>
               <div class="speech-neural-download">
                 <div class="speech-neural-copy"><b>مدل گفتار عصبی</b><small id="speechNeuralInfo">برای پریسا و مانا یک مدل مشترک حدود ۴۳ MiB؛ پس از دریافت یک‌باره، خوانش کاملاً آفلاین است.</small></div>
@@ -248,6 +261,7 @@
                   <select id="speechTtsStyle" class="inp" disabled aria-label="حالت لحن تقریبی صدای محلی">
                     <option value="auto">خوانش خودکار و جمله‌محور · پیش‌فرض</option>
                     <option value="conversational">مکالمه‌ای و طبیعی</option>
+                    <option value="semi-formal">نیمه‌رسمی و روان</option>
                     <option value="formal">رسمی و شمرده</option>
                     <option value="calm">آرام و ملایم</option>
                     <option value="supportive">همدلانه و حرفه‌ای · ملایم</option>
@@ -297,7 +311,7 @@
             </details>
             <details class="speech-details">
               <summary>تلفظ، لحن و مجوز صداها</summary>
-              <p>برای کمک به تلفظ واژه‌های هم‌نگاره، می‌توانید در متن از حرکت‌گذاری فارسی یا واژه‌نامهٔ محلی استفاده کنید؛ عدد، ساعت و درصد پیش از واج‌شناسی به واژه تبدیل و عددها، مبالغ، چند کلیدواژه و نام پس از عنوان‌هایی مثل «آقای» یا «دکتر» با تأکید ملایم مشخص می‌شوند. برای هر عبارت دلخواه، آن را انتخاب و دکمهٔ «تأکید» را بزنید یا از [[تأکید:عبارت]] استفاده کنید. ویرگول و مکث‌های درون جمله داخل همان نوبت مدل خوانده می‌شوند تا پیوند واژه‌ها قطع نشود؛ پایان جمله، پرسش، تعجب و بند خالی مکث می‌سازد و حالت خودکار با نشانه‌گذاری و چند الگوی روشن برای لحن رسمی، سپاس/تبریک، همدلی یا تأکید، تغییرات کوچکی می‌دهد؛ این تحلیل آفلاین و قاعده‌محور است، نه درک قطعی احساس یا نیت. در متن tiny-ava می‌توانید از [[مکث کوتاه]]، [[مکث]]، [[مکث بلند]]، [[کشیده:واژه]]، [[تأکید:عبارت]]، [[آه]]، [[اوه]]، [[هوم]] و [[نفس]] استفاده کنید؛ کشیده‌خوانی فقط کندترخواندن عبارت است، آواهای آه/اوه/هوم با همان واژه ساخته می‌شوند و نفس یک نویز مصنوعیِ نرم است، نه تنفس انسانیِ ضبط‌شده. حالت‌های رسمی، آرام، همدلانهٔ حرفه‌ای، شاد، غمگین، عصبانی، هیجان‌زده و روایت‌گر نیز فقط نگاشت تقریبی سرعت، زیر و بمی و مکث‌اند؛ مدل برچسب احساس آموزش‌دیده ندارد و برنامه چیزی را خودکار به متن اضافه نمی‌کند. طبق <a href="https://github.com/mallahyari/tiny-ava/tree/v2.0.0" target="_blank" rel="noopener noreferrer">مستندات tiny-ava v2</a>، پریسا صدای زنانهٔ فارسی و مانا صدای مردانهٔ برگرفته از ضبط استودیوییِ انسانیِ مجموعهٔ <a href="https://huggingface.co/datasets/MahtaFetrat/Mana-TTS" target="_blank" rel="noopener noreferrer">Mana-TTS HIGH (CC0-1.0)</a> است؛ مانا صدای کاملاً مصنوعی نیست و در این برنامه به شخص نام‌دار یا مشهور نسبت داده نمی‌شود. مجوزهای اعلام‌شده: وزن مدل CC BY 4.0، مجموعهٔ Mana-TTS HIGH برابر CC0-1.0، و G2P برابر MIT؛ برای وزن‌ها انتساب <a href="https://huggingface.co/mehdi-hf/tiny-ava" target="_blank" rel="noopener noreferrer">«Powered by tiny-ava (Mehdi Allahyari / OncillaAI)»</a> لازم است. هویت و رضایت گوینده فراتر از اطلاعات مجوز بالادستی مستقلاً تأیید نشده است.</p>
+              <p>برای کمک به تلفظ واژه‌های هم‌نگاره، می‌توانید در متن از حرکت‌گذاری فارسی یا واژه‌نامهٔ محلی استفاده کنید؛ عددهای فارسی/عربی، تاریخ‌های عددی، مبلغ، ساعت، درصد و بازه‌های رایج پیش از خواندن برای همهٔ موتورهای محلی به واژه تبدیل می‌شوند؛ این تبدیل متن ورودی را عوض نمی‌کند. چند عدد/کلیدواژه و نام پس از عنوان‌هایی مثل «آقای» یا «دکتر» با تکیهٔ ملایم مشخص می‌شوند. برای هر عبارت دلخواه، آن را انتخاب و دکمهٔ «تأکید» را بزنید یا از [[تأکید:عبارت]] استفاده کنید. ویرگول و مکث‌های درون جمله داخل همان نوبت مدل خوانده می‌شوند تا پیوند واژه‌ها قطع نشود؛ پایان جمله، پرسش، تعجب و بند خالی مکث می‌سازد و کارگردان خودکار، نشانه‌ها، نفی نزدیک، قصد ارتباطی و جمله‌های پیش/پسین در بند را با هم می‌سنجد و سبک رسمی/نیمه‌رسمی/گفت‌وگویی را به‌طور محدود نگاشت می‌کند؛ بندهای خنثی بی‌دلیل احساس نمی‌گیرند. تحلیل محلی و قاعده‌محور است، نه فهم قطعی معنا، تشخیص گویش یا حدس احساس از صدا. در متن tiny-ava می‌توانید از [[مکث کوتاه]]، [[مکث]]، [[مکث بلند]]، [[کشیده:واژه]]، [[تأکید:عبارت]]، [[آه]]، [[اوه]]، [[هوم]] و [[نفس]] استفاده کنید؛ کشیده‌خوانی فقط کندترخواندن عبارت است، آواهای آه/اوه/هوم با همان واژه ساخته می‌شوند و نفس یک نویز مصنوعیِ نرم است، نه تنفس انسانیِ ضبط‌شده. حالت‌های رسمی، آرام، همدلانهٔ حرفه‌ای، شاد، غمگین، عصبانی، هیجان‌زده و روایت‌گر نیز فقط نگاشت تقریبی سرعت، زیر و بمی و مکث‌اند؛ مدل برچسب احساس آموزش‌دیده ندارد و برنامه چیزی را خودکار به متن اضافه نمی‌کند. طبق <a href="https://github.com/mallahyari/tiny-ava/tree/v2.0.0" target="_blank" rel="noopener noreferrer">مستندات tiny-ava v2</a>، پریسا صدای زنانهٔ فارسی و مانا صدای مردانهٔ برگرفته از ضبط استودیوییِ انسانیِ مجموعهٔ <a href="https://huggingface.co/datasets/MahtaFetrat/Mana-TTS" target="_blank" rel="noopener noreferrer">Mana-TTS HIGH (CC0-1.0)</a> است؛ مانا صدای کاملاً مصنوعی نیست و در این برنامه به شخص نام‌دار یا مشهور نسبت داده نمی‌شود. مجوزهای اعلام‌شده: وزن مدل CC BY 4.0، مجموعهٔ Mana-TTS HIGH برابر CC0-1.0، و G2P برابر MIT؛ برای وزن‌ها انتساب <a href="https://huggingface.co/mehdi-hf/tiny-ava" target="_blank" rel="noopener noreferrer">«Powered by tiny-ava (Mehdi Allahyari / OncillaAI)»</a> لازم است. هویت و رضایت گوینده فراتر از اطلاعات مجوز بالادستی مستقلاً تأیید نشده است.</p>
             </details>
           </section>
         </div>
@@ -345,6 +359,7 @@
     if (transcript) transcript.addEventListener('input', updateTranscriptCounters);
     if (ttsInput) ttsInput.addEventListener('input', () => {
       if (state.ttsPreparing || state.ttsRunning || state.ttsAudioUrl) stopSpeech(false);
+      clearSpeechAnalysis();
       updateTtsCounters();
       updateTtsControls();
     });
@@ -356,6 +371,8 @@
     byButton('speechClean', cleanTranscript);
     byButton('speechClear', clearTranscript);
     byButton('speechSpeak', speakText);
+    byButton('speechTtsAnalyze', analyzeCurrentSpeechText);
+    byButton('speechVoicePreview', previewSelectedVoice);
     byButton('speechTtsLexiconSave', savePronunciationLexicon);
     byButton('speechTtsLexiconClear', clearPronunciationLexicon);
     byButton('speechPause', pauseSpeech);
@@ -976,6 +993,7 @@
     if (!target) return;
     if (state.ttsPreparing || state.ttsRunning || state.ttsAudioUrl) stopSpeech(false);
     target.value = text.trim();
+    clearSpeechAnalysis();
     updateTtsCounters();
     updateTtsControls();
     target.focus();
@@ -991,6 +1009,128 @@
     const words = byId('speechTtsWords');
     if (chars) chars.textContent = `${faNumber(area.value.length)} نویسه`;
     if (words) words.textContent = `${faNumber(text ? text.split(/\s+/u).filter(Boolean).length : 0)} واژه`;
+  }
+
+  function clearSpeechAnalysis() {
+    state.speechAnalysisPlan = null;
+    state.speechAnalysisSource = '';
+    const result = byId('speechTtsAnalysis');
+    if (result) {
+      result.replaceChildren();
+      result.hidden = true;
+    }
+  }
+
+  function renderSpeechAnalysis(plan) {
+    const result = byId('speechTtsAnalysis');
+    if (!result || !plan) return;
+    result.replaceChildren();
+    result.hidden = false;
+    const groups = [];
+    const groupIndex = new Map();
+    (plan.segments || []).forEach((segment, index) => {
+      const id = segment.sentenceGroupId === undefined ? `sentence-${index}` : segment.sentenceGroupId;
+      let group = groupIndex.get(id);
+      if (!group) {
+        group = {
+          text: segment.sentenceText || segment.text || '',
+          tags: Array.isArray(segment.tags) ? segment.tags : [],
+          tagMarkup: segment.tagMarkup || '',
+          paragraphBreakBefore: !!segment.paragraphBreakBefore
+        };
+        groupIndex.set(id, group);
+        groups.push(group);
+      }
+    });
+
+    const header = document.createElement('div');
+    header.className = 'speech-analysis-head';
+    header.textContent = `تحلیل محلیِ قاعده‌محور · ${faNumber(groups.length)} جمله · ${faNumber((plan.tags || []).length)} برچسب یکتا`;
+    result.appendChild(header);
+
+    const labels = {
+      emotion: { empathetic: 'همدلانه', reassuring: 'اطمینان‌بخش', surprised: 'متعجب', enthusiastic: 'پرانرژی', thoughtful: 'اندیشمندانه', serious: 'جدی', warm: 'گرم' },
+      register: { formal: 'رسمی', 'semi-formal': 'نیمه‌رسمی', conversational: 'گفت‌وگویی' },
+      intent: { question: 'پرسش', answer: 'پاسخ', greeting: 'درود/خوشامد', reassurance: 'اطمینان‌بخشی', empathy: 'همدلی', congratulation: 'تبریک', suggestion: 'پیشنهاد', request: 'درخواست', warning: 'هشدار', summary: 'جمع‌بندی', continuation: 'ادامه', conversation: 'گفت‌وگو' }
+    };
+    groups.forEach(group => {
+      const article = document.createElement('article');
+      article.className = 'speech-analysis-sentence';
+      const sentence = document.createElement('p');
+      sentence.className = 'speech-analysis-text';
+      sentence.textContent = group.text;
+      article.appendChild(sentence);
+      if (group.tags.length) {
+        const tags = document.createElement('div');
+        tags.className = 'speech-analysis-tags';
+        group.tags.forEach(tag => {
+          const chip = document.createElement('span');
+          chip.className = 'speech-analysis-tag';
+          const label = labels[tag.type] && labels[tag.type][tag.value] || tag.value;
+          chip.textContent = `[[${tag.type}:${tag.value}]] · ${label} · ${faNumber(Math.round((Number(tag.confidence) || 0) * 100))}٪`;
+          tags.appendChild(chip);
+        });
+        article.appendChild(tags);
+      } else {
+        const neutral = document.createElement('small');
+        neutral.className = 'speech-analysis-neutral';
+        neutral.textContent = 'برچسب روشن و مطمئنی شناسایی نشد؛ این جمله بدون احساس‌گذاری ساختگی می‌ماند.';
+        article.appendChild(neutral);
+      }
+      const evidenceItems = Array.from(new Set(group.tags.flatMap(tag => Array.isArray(tag.evidence) ? tag.evidence : [])));
+      if (evidenceItems.length) {
+        const evidence = document.createElement('small');
+        evidence.className = 'speech-analysis-evidence';
+        evidence.textContent = `شاهد زبانی/بافتی: ${evidenceItems.join('، ')}`;
+        article.appendChild(evidence);
+      }
+      result.appendChild(article);
+    });
+
+    const annotated = document.createElement('details');
+    annotated.className = 'speech-analysis-annotated';
+    const summary = document.createElement('summary');
+    summary.textContent = 'نمایش نسخهٔ تگ‌گذاری‌شدهٔ داخلی';
+    const pre = document.createElement('pre');
+    pre.dir = 'rtl';
+    pre.textContent = String(plan.taggedText || '');
+    annotated.append(summary, pre);
+    result.appendChild(annotated);
+  }
+
+  function renderSpeechAnalysisUnavailable() {
+    const result = byId('speechTtsAnalysis');
+    if (!result) return;
+    result.replaceChildren();
+    result.hidden = false;
+    const notice = document.createElement('small');
+    notice.className = 'speech-analysis-neutral';
+    notice.textContent = 'تحلیل محلی این بار اجرا نشد؛ خوانش ادامه می‌یابد، اما برچسب‌های جمله‌ای اعمال نمی‌شوند.';
+    result.appendChild(notice);
+  }
+
+  async function analyzeCurrentSpeechText() {
+    const area = byId('speechTtsInput');
+    const text = area ? area.value : '';
+    if (!text.trim() || state.speechAnalysisBusy) return;
+    state.speechAnalysisBusy = true;
+    updateTtsControls();
+    try {
+      const speechCore = await import('./speech-vendor/tiny-ava/core.mjs');
+      if (area.value !== text) return;
+      const plan = speechCore.analyzePersianSpeechText(text, 260);
+      state.speechAnalysisPlan = plan;
+      state.speechAnalysisSource = text;
+      renderSpeechAnalysis(plan);
+      const emotionalTags = (plan.tags || []).filter(tag => tag.type === 'emotion').length;
+      setStatus('speechTtsStatus', `تحلیل متن کامل شد: ${faNumber(plan.segments.length)} بخش و ${faNumber(emotionalTags)} برچسب احساسیِ با اطمینان کافی؛ متن اصلی دست‌نخورده ماند.`, 'ready');
+    } catch (error) {
+      renderSpeechAnalysisUnavailable();
+      setStatus('speechTtsStatus', `تحلیل محلی متن انجام نشد: ${error && error.message ? error.message : 'خطای تحلیل'}`, 'warn');
+    } finally {
+      state.speechAnalysisBusy = false;
+      updateTtsControls();
+    }
   }
 
   function isPersianVoice(voice) {
@@ -1618,6 +1758,8 @@
     const input = byId('speechTtsInput');
     const hasText = !!(input && input.value.trim());
     const speak = byId('speechSpeak');
+    const analysisButton = byId('speechTtsAnalyze');
+    const voicePreview = byId('speechVoicePreview');
     const pause = byId('speechPause');
     const resume = byId('speechResume');
     const stop = byId('speechTtsStop');
@@ -1653,6 +1795,15 @@
     if (deliveryExpressiveness) deliveryExpressiveness.disabled = !selected || state.ttsPreparing || state.ttsRunning;
     if (deliveryPauseScale) deliveryPauseScale.disabled = !selected || state.ttsPreparing || state.ttsRunning;
     if (speak) speak.disabled = !selected || !hasText || !piperReady || !tinyAvaReady || state.ttsPreparing || state.ttsRunning;
+    if (analysisButton) analysisButton.disabled = !hasText || state.speechAnalysisBusy || state.ttsPreparing || state.ttsRunning;
+    if (voicePreview) {
+      const previewReady = !!selected && isSelectedLocalVoiceReady(selected);
+      voicePreview.disabled = !previewReady || state.ttsPreparing || state.ttsRunning ||
+        state.conversationListening || (state.speechConversationMode && state.conversationProcessing);
+      voicePreview.title = selected && !previewReady
+        ? 'برای شنیدن نمونه، مدل این صدا را از بخش دریافت مدل نصب کنید.'
+        : 'همین متن ثابت را با صدای انتخاب‌شده و حالت لحن فعلی، فقط روی این دستگاه می‌خواند.';
+    }
     if (pause) pause.disabled = !audioPlaying && !(nativeSpeaking && !nativePaused);
     if (resume) resume.disabled = !audioPaused && !nativePaused;
     if (stop) stop.disabled = !state.ttsPreparing && !state.ttsRunning && !nativeSpeaking && !audioReady;
@@ -1755,7 +1906,7 @@
     const style = byId('speechTtsStyle');
     const expressiveness = byId('speechTtsExpressiveness');
     const pauseScale = byId('speechTtsPauseScale');
-    const availableStyles = ['auto', 'formal', 'conversational', 'calm', 'supportive', 'happy', 'sad', 'angry', 'excited', 'storytelling', 'lively'];
+    const availableStyles = ['auto', 'formal', 'semi-formal', 'conversational', 'calm', 'supportive', 'happy', 'sad', 'angry', 'excited', 'storytelling', 'lively'];
     if (rate && Number.isFinite(Number(prefs.rate))) rate.value = String(Math.max(.75, Math.min(1.25, Number(prefs.rate))));
     if (pitch && Number.isFinite(Number(prefs.pitch))) pitch.value = String(Math.max(.8, Math.min(1.2, Number(prefs.pitch))));
     if (style) style.value = availableStyles.includes(prefs.style) ? prefs.style : 'auto';
@@ -1814,7 +1965,7 @@
     if (!input) return;
     input.value = String(launch.text || '').slice(0, Number(input.maxLength) || 8000);
     const style = byId('speechTtsStyle');
-    const validStyles = new Set(['auto', 'formal', 'conversational', 'calm', 'supportive', 'happy', 'sad', 'angry', 'excited', 'storytelling', 'lively']);
+    const validStyles = new Set(['auto', 'formal', 'semi-formal', 'conversational', 'calm', 'supportive', 'happy', 'sad', 'angry', 'excited', 'storytelling', 'lively']);
     if (style && validStyles.has(launch.style)) style.value = launch.style;
     const expressiveness = byId('speechTtsExpressiveness');
     const pauseScale = byId('speechTtsPauseScale');
@@ -2099,6 +2250,7 @@
           const input = byId('speechTtsInput');
           if (input) {
             input.value = reply;
+            clearSpeechAnalysis();
             updateTtsCounters();
             updateTtsControls();
           }
@@ -2165,14 +2317,41 @@
     if (typeof window.openLocalChat === 'function') window.openLocalChat({ preserveReturnAction: true });
   }
 
-  function speechChunks(text, limit, speechCore) {
+  function speechChunks(text, limit, speechCore, suppliedPlan = null) {
+    const plan = suppliedPlan || (speechCore && typeof speechCore.analyzePersianSpeechText === 'function'
+      ? speechCore.analyzePersianSpeechText(text, limit)
+      : null);
+    const resolveTagControls = tags => speechCore && typeof speechCore.resolvePersianSpeechTagControls === 'function'
+      ? speechCore.resolvePersianSpeechTagControls(tags)
+      : { speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 };
+    if (plan && Array.isArray(plan.segments)) {
+      return plan.segments.map(segment => {
+        const tags = Array.isArray(segment.tags) ? segment.tags : [];
+        return {
+          text: segment.text,
+          pauseAfterMs: segment.pauseAfterMs,
+          paragraphBreakBefore: segment.paragraphBreakBefore,
+          tags,
+          tagControls: resolveTagControls(tags)
+        };
+      });
+    }
+    const speechText = speechCore && typeof speechCore.expandPersianNumbers === 'function'
+      ? speechCore.expandPersianNumbers(text)
+      : String(text || '');
     const chunks = speechCore && typeof speechCore.segmentPersianDeliveryText === 'function'
-      ? speechCore.segmentPersianDeliveryText(text, limit)
+      ? speechCore.segmentPersianDeliveryText(speechText, limit)
       : String(text || '').split(/(?<=[.!?؟…])\s+/u).map(part => ({ text: part.trim(), pauseAfterMs: 0 })).filter(part => part.text);
     const profiles = speechCore && typeof speechCore.analyzePersianDeliverySequence === 'function'
       ? speechCore.analyzePersianDeliverySequence(chunks)
-      : chunks.map(() => ({ tone: 'neutral', speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 }));
-    return chunks.map((chunk, index) => ({ ...chunk, prosody: profiles[index] || {} }));
+      : chunks.map(() => ({ tags: [] }));
+    return chunks.map((chunk, index) => {
+      const deliveryChunk = { ...chunk };
+      delete deliveryChunk.analysisText;
+      delete deliveryChunk.sentenceGroupId;
+      const tags = Array.isArray(profiles[index] && profiles[index].tags) ? profiles[index].tags : [];
+      return { ...deliveryChunk, tags, tagControls: resolveTagControls(tags) };
+    });
   }
 
   function insertTinyAvaCue(cue) {
@@ -2280,8 +2459,8 @@
     state.ttsOnComplete = onComplete;
     state.ttsSessionUsed = true;
     state.ttsPreparing = true;
-    setStatus('speechTtsStatus', 'در حال آماده‌سازی واژه‌نامهٔ محلی تلفظ…', 'busy');
-    updateTtsProgress(0, 1, 'در حال تطبیق تلفظ‌های شخصی روی همین دستگاه…');
+    setStatus('speechTtsStatus', 'در حال تحلیل متن روی همین دستگاه و آماده‌سازی واژه‌نامهٔ تلفظ…', 'busy');
+    updateTtsProgress(0, 1, 'در حال تحلیل جمله‌ها و تطبیق تلفظ‌های شخصی به‌صورت محلی…');
     updateTtsControls();
 
     let text = rawText;
@@ -2307,6 +2486,26 @@
       return;
     }
 
+    const analysisLimit = selected.type === 'tiny-ava' ? 180 : selected.type === 'piper' ? 240 : 260;
+    let speechAnalysisPlan = null;
+    try {
+      if (speechCore && typeof speechCore.analyzePersianSpeechText === 'function') {
+        speechAnalysisPlan = speechCore.analyzePersianSpeechText(text, analysisLimit);
+        state.speechAnalysisPlan = speechAnalysisPlan;
+        state.speechAnalysisSource = rawText;
+        renderSpeechAnalysis(speechAnalysisPlan);
+      } else {
+        state.speechAnalysisPlan = null;
+        state.speechAnalysisSource = rawText;
+        renderSpeechAnalysisUnavailable();
+      }
+    } catch (error) {
+      state.speechAnalysisPlan = null;
+      state.speechAnalysisSource = rawText;
+      renderSpeechAnalysisUnavailable();
+      console.warn('Local Persian speech analysis failed; neutral engine defaults will be used:', error);
+    }
+
     if (selected.type === 'tiny-ava') {
       if (!state.tinyAvaInstalled) {
         setStatus('speechTtsStatus', 'برای خواندن روان‌تر با پریسا یا مانا، ابتدا مدل عصبی tiny-ava را دریافت کنید.', 'idle');
@@ -2315,7 +2514,7 @@
         finishSpeechSession(session, { success: false, message: 'مدل tiny-ava نصب نیست.' });
         return;
       }
-      startTinyAvaSpeech(text, session, selected, delivery);
+      startTinyAvaSpeech(text, session, selected, delivery, speechAnalysisPlan);
       return;
     }
 
@@ -2327,7 +2526,7 @@
         finishSpeechSession(session, { success: false, message: 'مدل Piper نصب نیست.' });
         return;
       }
-      startPiperSpeech(text, session, selected, delivery, speechCore);
+      startPiperSpeech(text, session, selected, delivery, speechCore, speechAnalysisPlan);
       return;
     }
 
@@ -2339,7 +2538,7 @@
         finishSpeechSession(session, { success: false, message: 'خوانش محلی در دسترس نیست.' });
         return;
       }
-      state.ttsChunks = speechChunks(text, 260, speechCore);
+      state.ttsChunks = speechChunks(text, 260, speechCore, speechAnalysisPlan);
       state.ttsChunkIndex = 0;
       state.ttsSynthesisRate = delivery.speed;
       state.ttsRunning = true;
@@ -2349,14 +2548,25 @@
       return;
     }
 
-    startBundledSpeech(text, session, delivery, speechCore);
+    startBundledSpeech(text, session, delivery, speechCore, speechAnalysisPlan);
   }
 
-  function startBundledSpeech(text, session, delivery, speechCore) {
+  function previewSelectedVoice() {
+    const selected = getSelectedVoice();
+    if (!selected) return;
+    if (!isSelectedLocalVoiceReady(selected)) {
+      setStatus('speechTtsStatus', 'برای شنیدن نمونهٔ این صدا، ابتدا مدل انتخاب‌شده را از همین صفحه دریافت کنید.', 'warn');
+      updateTtsControls();
+      return;
+    }
+    void speakText({ text: VOICE_AUDITION_TEXT });
+  }
+
+  function startBundledSpeech(text, session, delivery, speechCore, analysisPlan = null) {
     state.ttsPreparing = true;
     state.ttsRunning = false;
     const synthesisRate = delivery.speed;
-    const chunks = speechChunks(text, 260, speechCore);
+    const chunks = speechChunks(text, 260, speechCore, analysisPlan);
     state.ttsSynthesisRate = synthesisRate;
     setStatus('speechTtsStatus', 'در حال ساخت صدای فارسی در همین دستگاه؛ ممکن است بار نخست کمی زمان ببرد…', 'busy');
     updateTtsProgress(0, chunks.length, 'در حال آماده‌سازی صدای آفلاین…');
@@ -2429,14 +2639,14 @@
     updateTtsControls();
   }
 
-  function startTinyAvaSpeech(text, session, selected, settings) {
+  function startTinyAvaSpeech(text, session, selected, settings, analysisPlan = null) {
     state.ttsPreparing = true;
     state.ttsRunning = false;
     state.ttsSynthesisRate = settings.speed;
-    state.ttsChunks = [];
+    state.ttsChunks = analysisPlan && Array.isArray(analysisPlan.segments) ? analysisPlan.segments.map(segment => ({ text: segment.text, pauseAfterMs: segment.pauseAfterMs, tags: segment.tags, prosody: segment.prosody })) : [];
     state.ttsChunkIndex = 0;
     setStatus('speechTtsStatus', `در حال آماده‌سازی مدل ${TINY_AVA_VOICES[selected.id].title} روی همین دستگاه…`, 'busy');
-    updateTtsProgress(0, 1, 'در حال بازکردن مدل مشترک tiny-ava و آماده‌سازی مکث‌ها…');
+    updateTtsProgress(0, 1, 'در حال بازکردن مدل مشترک tiny-ava و آماده‌سازی تگ‌های گفتار…');
 
     let worker;
     try {
@@ -2504,16 +2714,17 @@
       requestId: session,
       voiceId: selected.id,
       text,
+      speechPlan: analysisPlan && Array.isArray(analysisPlan.segments) ? analysisPlan.segments : [],
       settings
     });
     updateTtsControls();
   }
 
-  function startPiperSpeech(text, session, selected, delivery, speechCore) {
+  function startPiperSpeech(text, session, selected, delivery, speechCore, analysisPlan = null) {
     state.ttsPreparing = true;
     state.ttsRunning = false;
     state.ttsSynthesisRate = delivery.speed;
-    const chunks = speechChunks(text, 240, speechCore);
+    const chunks = speechChunks(text, 240, speechCore, analysisPlan);
     state.ttsChunks = chunks;
     state.ttsChunkIndex = 0;
     setStatus('speechTtsStatus', 'در حال آماده‌سازی مدل صدای عصبی روی همین دستگاه؛ بار اول ممکن است کمی طول بکشد…', 'busy');
@@ -2682,13 +2893,13 @@
     const speechChunk = typeof state.ttsChunks[index] === 'string'
       ? { text: state.ttsChunks[index], prosody: {} }
       : state.ttsChunks[index];
-    const prosody = speechChunk.prosody || {};
+    const tagControls = speechChunk.tagControls || { speedScale: 1, pitchShiftOffset: 0, pitchRangeScale: 1, intensityScale: 1, pauseScale: 1 };
     const utterance = new window.SpeechSynthesisUtterance(speechChunk.text);
     utterance.voice = voice;
     utterance.lang = isPersianVoice(voice) ? voice.lang : LANGUAGE;
-    utterance.rate = Math.max(0.75, Math.min(1.4, delivery.speed * (Number(prosody.speedScale) || 1)));
-    utterance.pitch = Math.max(0.8, Math.min(1.2, delivery.pitch * Math.exp(Number(prosody.pitchShiftOffset) || 0)));
-    utterance.volume = Math.max(0.65, Math.min(1, 0.94 * (Number(prosody.intensityScale) || 1)));
+    utterance.rate = Math.max(0.75, Math.min(1.4, delivery.speed * (Number(tagControls.speedScale) || 1)));
+    utterance.pitch = Math.max(0.8, Math.min(1.2, delivery.pitch * Math.exp(Number(tagControls.pitchShiftOffset) || 0)));
+    utterance.volume = Math.max(0.65, Math.min(1, 0.94 * (Number(tagControls.intensityScale) || 1)));
     updateTtsProgress(index, state.ttsChunks.length, `در حال خواندن، بخش ${faNumber(index + 1)} از ${faNumber(state.ttsChunks.length)}…`);
     utterance.onstart = () => {
       if (session !== state.ttsSession) return;
@@ -2702,7 +2913,7 @@
         ? Number(speechChunk.pauseAfterMs)
         : 45;
       window.setTimeout(() => speakNextChunk(session, voice, delivery), Math.round(
-        segmentPause * delivery.pauseScale * (Number(prosody.pauseScale) || 1)
+        segmentPause * delivery.pauseScale * (Number(tagControls.pauseScale) || 1)
       ));
     };
     utterance.onerror = event => {

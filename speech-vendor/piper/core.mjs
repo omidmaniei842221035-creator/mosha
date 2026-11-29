@@ -1,4 +1,6 @@
 /* Small, testable helpers for the local Persian Piper worker. */
+import { formatPersianSpeechTagMarkup, resolvePersianSpeechTagControls } from '../tiny-ava/core.mjs';
+
 export function normalizePersianTtsText(value) {
   return String(value || '')
     .normalize('NFC')
@@ -15,6 +17,12 @@ function boundedNumber(value, minimum, maximum, fallback) {
   return Math.max(minimum, Math.min(maximum, Number.isFinite(number) ? number : fallback));
 }
 
+function safeSpeechDirectionTags(value) {
+  return Array.from(value || []).filter(tag => tag && formatPersianSpeechTagMarkup([tag]))
+    .slice(0, 3)
+    .map(tag => ({ type: tag.type, value: tag.value, confidence: boundedNumber(tag.confidence, 0, 1, 0) }));
+}
+
 /** Accept legacy string chunks and the local sentence-prosody records sent by the UI. */
 export function normalizePiperSpeechChunks(chunks) {
   return Array.from(chunks || [], raw => {
@@ -22,14 +30,22 @@ export function normalizePiperSpeechChunks(chunks) {
     const prosody = item.prosody && typeof item.prosody === 'object' ? item.prosody : item;
     const text = normalizePersianTtsText(item.text);
     if (!text) return null;
-    return {
+    const rawTags = Array.isArray(item.tags) ? item.tags : Array.isArray(prosody.tags) ? prosody.tags : null;
+    const tags = rawTags === null ? [] : safeSpeechDirectionTags(rawTags);
+    const tagControls = rawTags === null ? null : resolvePersianSpeechTagControls(tags);
+    const normalized = {
       text,
       pauseAfterMs: boundedNumber(item.pauseAfterMs, 0, 2600, 0),
-      speedScale: boundedNumber(prosody.speedScale, 0.88, 1.12, 1),
-      pauseScale: boundedNumber(prosody.pauseScale, 0.75, 1.35, 1),
-      intensityScale: boundedNumber(prosody.intensityScale, 0.92, 1.08, 1),
-      tone: typeof prosody.tone === 'string' ? prosody.tone.slice(0, 32) : 'neutral'
+      speedScale: tagControls ? tagControls.speedScale : boundedNumber(prosody.speedScale, 0.88, 1.12, 1),
+      pauseScale: tagControls ? tagControls.pauseScale : boundedNumber(prosody.pauseScale, 0.75, 1.35, 1),
+      intensityScale: tagControls ? tagControls.intensityScale : boundedNumber(prosody.intensityScale, 0.92, 1.08, 1),
+      tone: tags.find(tag => tag.type === 'emotion')?.value || (typeof prosody.tone === 'string' ? prosody.tone.slice(0, 32) : 'neutral')
     };
+    if (rawTags !== null) {
+      normalized.tags = tags;
+      normalized.tagControls = tagControls;
+    }
+    return normalized;
   }).filter(Boolean);
 }
 

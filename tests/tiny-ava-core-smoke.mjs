@@ -7,7 +7,11 @@ import {
   TINY_AVA_VOICES,
   analyzePersianDeliveryProsody,
   analyzePersianDeliverySequence,
+  analyzePersianSpeechText,
   applyPersianPronunciationLexicon,
+  formatPersianSpeechTagMarkup,
+  parsePersianSpeechTagMarkup,
+  resolvePersianSpeechTagControls,
   byteT5Encode,
   expandPersianNumbers,
   parsePersianPronunciationLexicon,
@@ -66,24 +70,96 @@ assert.deepEqual(deliveryChunks.map(chunk => chunk.text), [
   'سلام.', 'نام کاظمی، مبلغ ۱۲٬۳۵۰٬۰۰۰ تومان ثبت شد؟', 'جزئیات بعدی.'
 ], 'sentence chunking keeps names, numbers, punctuation, and wording unchanged');
 assert.equal(deliveryChunks[1].pauseAfterMs, 610, 'blank paragraphs create a longer boundary pause');
-assert.equal(deliveryChunks[2].paragraphBreakBefore, true, 'prosody smoothing resets at a new paragraph');
+assert.equal(deliveryChunks[2].paragraphBreakBefore, true, 'paragraph boundaries stay explicit for independent tag context');
 assert.ok(segmentPersianDeliveryText('واژه '.repeat(100), 48).every(chunk => chunk.text.length <= 48));
+assert.deepEqual(
+  segmentPersianDeliveryText('سلام. بعدی! پرسش؟ پایان…').map(chunk => chunk.pauseAfterMs),
+  [180, 210, 250, 360],
+  'shared sentence chunks carry punctuation-aware pauses for browser voices as well as neural engines'
+);
+const longSentence = `با سلام و احترام، خواهشمند است درخواست شما را برای پیگیری پرونده با دقت بررسی کنید ${'و نتیجه را از همین مسیر اعلام فرمایید '.repeat(8)}.`;
+const longSentenceChunks = segmentPersianDeliveryText(longSentence, 64);
+assert.ok(longSentenceChunks.length > 1);
+assert.equal(new Set(longSentenceChunks.map(chunk => chunk.sentenceGroupId)).size, 1);
+assert.equal(new Set(analyzePersianDeliverySequence(longSentenceChunks).map(profile => profile.register)).size, 1,
+  'a sentence split for model limits is still analyzed as one contextual sentence');
 const timedSegments = segmentTinyAvaText('سلام، حال شما چطور است؟');
 assert.deepEqual(timedSegments.map(segment => segment.text), ['سلام, حال شما چطور است?']);
 assert.equal(timedSegments[0].pauseAfterMs, 390);
-assert.ok(timedSegments[0].pitchShiftOffset > 0, 'questions receive a restrained, sentence-level intonation cue');
+assert.equal(timedSegments[0].tags.find(tag => tag.type === 'intent')?.value, 'question');
+const questionControls = resolvePersianSpeechTagControls(timedSegments[0].tags);
+assert.ok(questionControls.pitchShiftOffset > 0.02 && questionControls.pitchRangeScale > 1.08,
+  'question tags resolve into the pitch/range controls consumed by the voice engine');
 const excitedSegments = segmentTinyAvaText('چه خبر خوبی!');
-assert.ok(excitedSegments[0].pitchRangeScale > 1 && excitedSegments[0].speedScale > 1);
-const ellipsisSegments = segmentTinyAvaText('شاید…');
-assert.ok(ellipsisSegments[0].speedScale < 1 && ellipsisSegments[0].pitchShiftOffset < 0);
+assert.ok(excitedSegments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'enthusiastic'));
+const excitedControls = resolvePersianSpeechTagControls(excitedSegments[0].tags);
+assert.ok(excitedControls.pitchRangeScale > 1 && excitedControls.speedScale > 1);
+const thoughtfulSegments = segmentTinyAvaText('اجازه بدهید بررسی کنم.');
+assert.ok(thoughtfulSegments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'thoughtful'));
+assert.match(thoughtfulSegments[0].tags.find(tag => tag.type === 'emotion').evidence.join(' '), /اجازه بدهید بررسی کنم/u);
+const thoughtfulControls = resolvePersianSpeechTagControls(thoughtfulSegments[0].tags);
+assert.ok(thoughtfulControls.speedScale < 1);
+const ellipsisProfile = analyzePersianDeliveryProsody('شاید…');
+assert.ok(ellipsisProfile.speedScale < 1, 'ellipsis timing remains available as a low-level sentence cue');
 const warmSegments = segmentTinyAvaText('از شما ممنونم.');
-assert.ok(warmSegments[0].pitchRangeScale > 1 && warmSegments[0].pitchShiftOffset > 0);
+assert.ok(warmSegments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'warm'));
+const warmControls = resolvePersianSpeechTagControls(warmSegments[0].tags);
+assert.ok(warmControls.pitchRangeScale > 1 && warmControls.pitchShiftOffset > 0);
 const gentleSegments = segmentTinyAvaText('متأسفم که چنین شد.');
-assert.ok(gentleSegments[0].speedScale < 1 && gentleSegments[0].pitchShiftOffset < 0);
+assert.ok(gentleSegments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'empathetic'));
+const gentleControls = resolvePersianSpeechTagControls(gentleSegments[0].tags);
+assert.ok(gentleControls.speedScale < 1 && gentleControls.pitchShiftOffset < 0);
 const formalSegments = segmentTinyAvaText('با احترام، لطفاً نامه را بررسی کنید.');
-assert.ok(formalSegments[0].speedScale < 1 && formalSegments[0].pitchRangeScale < 1);
+assert.ok(formalSegments[0].tags.some(tag => tag.type === 'register' && tag.value === 'formal'));
+const formalControls = resolvePersianSpeechTagControls(formalSegments[0].tags);
+assert.ok(formalControls.speedScale < 1 && formalControls.pitchRangeScale < 1);
+
+const directedText = 'متأسفم که چنین شد. نگران نباشید؛ پیگیری می‌کنم.';
+const speechPlan = analyzePersianSpeechText(directedText);
+assert.equal(speechPlan.originalText, directedText, 'analysis retains the source text without injecting visible markup into it');
+assert.equal(speechPlan.mode, 'local-text-rules');
+assert.deepEqual(speechPlan.segments.map(segment => segment.text), ['متأسفم که چنین شد.', 'نگران نباشید؛', 'پیگیری می‌کنم.']);
+assert.ok(speechPlan.segments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'empathetic'));
+assert.ok(speechPlan.segments[1].tags.some(tag => tag.type === 'emotion' && tag.value === 'reassuring'));
+assert.match(speechPlan.segments[0].tags.find(tag => tag.type === 'emotion').evidence.join(' '), /متاسفم/u,
+  'emotion tags retain a visible linguistic evidence trace');
+assert.match(speechPlan.segments[1].tags.find(tag => tag.type === 'emotion').evidence.join(' '), /نگران نباشید/u,
+  'negation-sensitive reassurance tags name the phrase that triggered them');
+assert.match(speechPlan.segments[1].tags.find(tag => tag.type === 'intent').evidence.join(' '), /نگران نباشید/u);
+assert.match(speechPlan.taggedText, /\[\[emotion:empathetic\]\]/u);
+assert.match(speechPlan.taggedText, /\[\[emotion:reassuring\]\]/u);
+assert.ok(segmentTinyAvaText(speechPlan.taggedText).every(segment => !/emotion:|register:|intent:/u.test(segment.text)),
+  'analysis markup stays control metadata and is never passed to the phonemizer as spoken text');
+const markupTags = parsePersianSpeechTagMarkup(formatPersianSpeechTagMarkup(speechPlan.segments[0].tags));
+assert.deepEqual(markupTags.map(({ type, value }) => ({ type, value })),
+  speechPlan.segments[0].tags.map(({ type, value }) => ({ type, value })),
+  'the internal annotation has a round-trip allowlisted tag contract');
+const tinyDirectedSegments = segmentTinyAvaText(directedText, 180, { speechPlan: speechPlan.segments });
+assert.deepEqual(tinyDirectedSegments.map(segment => segment.text), ['متاسفم که چنین شد.', 'نگران نباشید;', 'پیگیری می‌کنم.']);
+assert.ok(tinyDirectedSegments[0].tags.some(tag => tag.type === 'emotion' && tag.value === 'empathetic'));
+assert.ok(tinyDirectedSegments[1].tags.some(tag => tag.type === 'emotion' && tag.value === 'reassuring'));
+assert.ok(tinyDirectedSegments[2].tags.some(tag => tag.type === 'register'), 'split engine sentence groups preserve their own analysis tags');
+const breathingText = 'نگران نباشید [[نفس]] پیگیری می‌کنم.';
+const breathingPlan = analyzePersianSpeechText(breathingText);
+const breathingDirectedSegments = segmentTinyAvaText(breathingText, 180, { speechPlan: breathingPlan.segments });
+assert.ok(breathingDirectedSegments.some(segment => segment.type === 'breath'), 'the explicit tag plan does not disable manual breathing cues');
+assert.ok(breathingDirectedSegments.filter(segment => segment.type === 'speech').every(segment => segment.tags.some(tag => tag.type === 'emotion' && tag.value === 'reassuring')));
+const singleLineBreakText = 'نگران نباشید\nپیگیری را انجام می‌دهم';
+const singleLineBreakPlan = analyzePersianSpeechText(singleLineBreakText);
+const singleLineBreakSegments = segmentTinyAvaText(singleLineBreakText, 180, { speechPlan: singleLineBreakPlan.segments });
+assert.equal(singleLineBreakPlan.segments.length, 1, 'a single newline is spacing, matching tiny-ava segmentation');
+assert.equal(singleLineBreakSegments.length, 1);
+assert.deepEqual(singleLineBreakSegments[0].tags, singleLineBreakPlan.segments[0].tags);
+const authoritativeNeutralPlan = segmentTinyAvaText('نگران نباشید.', 180, {
+  speechPlan: [{ sentenceGroupId: 0, tags: [], tagMarkup: '' }]
+});
+assert.deepEqual(authoritativeNeutralPlan[0].tags, [], 'a supplied plan is authoritative and never triggers fallback text inference');
+assert.equal(authoritativeNeutralPlan[0].tone, 'neutral');
+assert.deepEqual(resolvePersianSpeechTagControls([{ type: 'emotion', value: 'angry', confidence: 1 }]),
+  resolvePersianSpeechTagControls([]), 'unknown tag values cannot manipulate the local voice controls');
 const fixedStyleSegments = segmentTinyAvaText('از شما ممنونم.', 180, { autoTextProsody: false });
 assert.equal(fixedStyleSegments[0].pitchShiftOffset, 0, 'callers can explicitly disable lexical tone when they need a fixed reading');
+assert.deepEqual(fixedStyleSegments[0].tags, []);
 assert.equal(fixedStyleSegments[0].tone, 'neutral');
 const reassurance = analyzePersianDeliveryProsody('نگران نباشید؛ پیگیری می‌کنم.');
 const empathy = analyzePersianDeliveryProsody('متأسفم که چنین دشواری‌ای پیش آمده است.');
@@ -91,12 +167,54 @@ const neutralDelivery = analyzePersianDeliveryProsody('پرونده در ساع�
 assert.equal(reassurance.tone, 'reassuring');
 assert.equal(empathy.tone, 'empathetic');
 assert.equal(neutralDelivery.tone, 'neutral', 'emotion is not inferred without a clear textual cue');
+assert.deepEqual(neutralDelivery.tags, [], 'generic administrative text receives no unsupported direction tags');
 assert.ok(reassurance.pauseScale > neutralDelivery.pauseScale && reassurance.intensityScale === 1);
 assert.ok(empathy.speedScale < neutralDelivery.speedScale && empathy.intensityScale < 1);
 const deliverySequence = analyzePersianDeliverySequence(['از شما ممنونم.', 'پرونده در ساعت ده ثبت شد.']);
 assert.deepEqual(deliverySequence.map(profile => profile.tone), ['warm', 'neutral']);
-assert.ok(deliverySequence[1].pitchShiftOffset > 0 && deliverySequence[1].pitchShiftOffset < deliverySequence[0].pitchShiftOffset,
-  'tone changes release gradually rather than switching abruptly');
+assert.equal(deliverySequence[1].pitchShiftOffset, 0, 'neighboring emotion cues do not leak into neutral sentences');
+assert.equal(deliverySequence[1].intensityScale, 1, 'neighboring emotion cues do not change neutral sentence intensity');
+const formalDirectorSequence = analyzePersianDeliverySequence([
+  'با سلام و احترام، خواهشمند است درخواست را بررسی فرمایید.',
+  'پرونده در حال بررسی است.',
+  'نتیجه را از همین مسیر اعلام می‌کنیم.'
+]);
+assert.equal(formalDirectorSequence[0].register, 'formal');
+assert.equal(formalDirectorSequence[1].register, 'formal', 'neutral sentences inherit a consistent paragraph register softly');
+assert.equal(formalDirectorSequence[1].registerSource, 'paragraph');
+assert.equal(formalDirectorSequence[1].tone, 'neutral', 'register inheritance does not invent an emotion');
+assert.ok(formalDirectorSequence[1].speedScale < 0.985 && formalDirectorSequence[1].pauseScale > 1.06,
+  'a detected paragraph register should produce a perceptible but restrained pace and pause difference');
+assert.deepEqual(formalDirectorSequence[1].tags.map(tag => tag.type), ['register']);
+const paragraphBoundaryChunks = segmentPersianDeliveryText(
+  'با سلام و احترام، خواهشمند است درخواست را بررسی فرمایید.\n\nپرونده در حال بررسی است.'
+);
+const paragraphBoundarySequence = analyzePersianDeliverySequence(paragraphBoundaryChunks);
+assert.equal(paragraphBoundarySequence[1].registerSource, 'document', 'a blank paragraph ends sentence-neighbor context');
+const auditionChunks = segmentPersianDeliveryText(expandPersianNumbers('درود، روزتان بخیر. درخواست شما ثبت شد و نتیجه را تا ساعت ۱۴:۳۰ اعلام می‌کنیم. آیا مورد دیگری هست؟ سپاس از همراهی‌تان.'));
+const auditionProfiles = analyzePersianDeliverySequence(auditionChunks);
+assert.ok(auditionProfiles[2].pitchShiftOffset > 0.02 && auditionProfiles[2].pitchRangeScale > 1.08 && auditionProfiles[2].pauseScale > 1.1,
+  'the fixed preview question should receive clear, sentence-level intonation and pause cues in automatic mode');
+assert.equal(analyzePersianDeliveryProsody('لطفاً درخواست را بررسی می‌کنم.').register, 'semi-formal');
+assert.equal(analyzePersianDeliveryProsody('خب، می‌خوام کمکت کنم.').register, 'conversational');
+assert.equal(analyzePersianDeliveryProsody('با سلام.').intent, 'greeting');
+assert.equal(analyzePersianDeliveryProsody('چرا پرونده دیر شد.').intent, 'question', 'interrogative wording still informs direction without a question mark');
+assert.equal(analyzePersianDeliveryProsody('خلاصه، پاسخ آماده است.').intent, 'summary');
+assert.equal(analyzePersianDeliveryProsody('پرونده بررسی شد.').tone, 'neutral', 'generic administrative words do not trigger an emotional reading');
+const negatedGoodNews = analyzePersianDeliveryProsody('این خبر خوبی نیست.');
+assert.equal(negatedGoodNews.tone, 'serious');
+assert.equal(negatedGoodNews.intent, 'warning', 'negated praise is never classified as congratulations');
+assert.ok(!negatedGoodNews.tags.some(tag => tag.type === 'emotion' && tag.value === 'enthusiastic'));
+assert.ok(!negatedGoodNews.tags.some(tag => tag.type === 'intent' && tag.value === 'congratulation'));
+const negatedSuggestion = analyzePersianDeliveryProsody('این پیشنهاد مناسب نیست.');
+assert.equal(negatedSuggestion.intent, 'informative', 'negated recommendation words do not create a suggestion intent');
+assert.ok(!negatedSuggestion.tags.some(tag => tag.type === 'intent' && tag.value === 'suggestion'));
+const questionAnswerSequence = analyzePersianDeliverySequence(['آیا پرونده ثبت شده است؟', 'بله، درخواست ثبت شد.']);
+assert.deepEqual(questionAnswerSequence.map(profile => profile.intent), ['question', 'answer']);
+const surroundingWarmth = analyzePersianDeliverySequence(['از شما ممنونم.', 'پیگیری را امروز انجام می‌دهم.', 'سپاس از همراهی شما.']);
+assert.equal(surroundingWarmth[1].tone, 'neutral');
+assert.equal(surroundingWarmth[1].contextualTone, 'warm', 'matching neighbor tone informs delivery without relabeling neutral content');
+assert.ok(surroundingWarmth[1].contextConfidence > 0);
 const emphasizedAmount = segmentTinyAvaText('مبلغ ۱۲٬۳۵۰٬۰۰۰ تومان برای آقای امیری.')[0];
 const amountWords = emphasizedAmount.text.split(/\s+/u).map(word => word.replace(/^[^\p{L}\p{N}\u200c]+|[^\p{L}\p{N}\u200c]+$/gu, '')).filter(Boolean);
 const highlightedWords = new Set(emphasizedAmount.emphasisWordIndexes.map(index => amountWords[index]));

@@ -227,7 +227,7 @@ test('uses automatic sentence-aware delivery for conversational replies and bump
   assert.equal(automatic.autoTextProsody, true);
   assert.match(speechTool, /analyzePersianDeliverySequence\(chunks\)/u);
   assert.match(speechTool, /finishSpeechSession\(session, \{ success: true \}\)/u);
-  assert.match(serviceWorker, /shahr-advisor-pc-v48/u);
+  assert.match(serviceWorker, /shahr-advisor-pc-v53/u);
   assert.ok(serviceWorker.includes("'./speech-tool.js'"));
   assert.ok(serviceWorker.includes("'./speech-conversation-core.mjs'"));
   assert.ok(serviceWorker.includes("'./local-chat.js'"));

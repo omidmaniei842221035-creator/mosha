@@ -10,6 +10,7 @@ import {
   validatePersianPiperConfig,
   validatePiperVoiceConfig
 } from '../speech-vendor/piper/core.mjs';
+import { analyzePersianSpeechText, resolvePersianSpeechTagControls } from '../speech-vendor/tiny-ava/core.mjs';
 
 const config = {
   audio: { sample_rate: 22050 },
@@ -38,6 +39,24 @@ assert.deepEqual(contextualChunks[0], {
 assert.deepEqual(contextualChunks[1], {
   text: 'نگران نباشید.', pauseAfterMs: 0, speedScale: 1.12, pauseScale: 1.35, intensityScale: 1.08, tone: 'neutral'
 }, 'per-sentence prosody is bounded before it reaches the model');
+const piperTaggedPlan = analyzePersianSpeechText('متأسفم که چنین شد.');
+const piperTaggedSegment = piperTaggedPlan.segments[0];
+const piperTagged = normalizePiperSpeechChunks([{
+  text: piperTaggedSegment.text,
+  pauseAfterMs: piperTaggedSegment.pauseAfterMs,
+  tags: piperTaggedSegment.tags
+}])[0];
+const piperNeutral = normalizePiperSpeechChunks([{ text: piperTaggedSegment.text, tags: [] }])[0];
+const expectedPiperTagControls = resolvePersianSpeechTagControls(piperTaggedSegment.tags);
+assert.ok(piperTagged.tags.some(tag => tag.type === 'emotion' && tag.value === 'empathetic'));
+assert.equal(piperTagged.speedScale, expectedPiperTagControls.speedScale);
+assert.equal(piperTagged.pauseScale, expectedPiperTagControls.pauseScale);
+assert.equal(piperTagged.intensityScale, expectedPiperTagControls.intensityScale);
+assert.notEqual(piperTagged.speedScale, piperNeutral.speedScale, 'Piper derives actual synthesis speed from the analyzer tags, not a separate prosody field');
+assert.notEqual(piperTagged.pauseScale, piperNeutral.pauseScale, 'the same emotion tags also alter the pause controls passed to WAV assembly');
+const rejectedPiperTag = normalizePiperSpeechChunks([{ text: 'خنثی.', tags: [{ type: 'emotion', value: 'angry', confidence: 1 }] }])[0];
+assert.deepEqual(rejectedPiperTag.tags, [], 'unrecognized tag values are removed before reaching the engine');
+assert.equal(rejectedPiperTag.speedScale, 1);
 const morePresent = applySpeechIntensity(Float32Array.of(0.2, -0.2), 1.04);
 assert.ok(morePresent[0] > 0.2 && morePresent[0] < 0.21);
 assert.ok(applySpeechIntensity(Float32Array.of(0.9, -0.9), 1.08).every(sample => Math.abs(sample) <= 0.99));

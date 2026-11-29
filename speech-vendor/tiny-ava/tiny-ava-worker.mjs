@@ -7,6 +7,7 @@ import {
   TINY_AVA_VERSION,
   TINY_AVA_VOICES,
   phonemizeTinyAvaSentence,
+  resolvePersianSpeechTagControls,
   segmentTinyAvaText
 } from './core.mjs';
 import { getStoredTinyAvaModel } from './store.mjs';
@@ -119,7 +120,10 @@ async function synthesize(message) {
   }
   await loadModel(requestId);
   const autoTextProsody = settings.autoTextProsody !== false;
-  const segments = segmentTinyAvaText(text, 180, { autoTextProsody });
+  const segments = segmentTinyAvaText(text, 180, {
+    autoTextProsody,
+    speechPlan: Array.isArray(message.speechPlan) ? message.speechPlan : null
+  });
   if (!segments.length) throw new Error('متنی برای خواندن باقی نماند.');
   const speed = clamp(settings && settings.speed, 0.7, 1.4, 1);
   const pitchShift = clamp(settings && settings.pitchShift, -0.25, 0.25, 0);
@@ -138,7 +142,8 @@ async function synthesize(message) {
       continue;
     }
     const hasFollowing = segments.slice(index + 1).some(item => item.type === 'speech');
-    const hasHardEnding = /[.!?؟…]["')\]»”’}]*$/u.test(segment.text);
+    const hasHardEnding = /[.!?؟…;]["')\]»”’}]*$/u.test(segment.text);
+    const tagControls = resolvePersianSpeechTagControls(segment.tags);
     const phonemes = await phonemizeTinyAvaSentence(segment.text, encoderSession, decoderSession, ort, {
       continuation: hasFollowing && !hasHardEnding,
       emphasisWordIndexes: segment.emphasisWordIndexes
@@ -150,16 +155,16 @@ async function synthesize(message) {
       tokens: new ort.Tensor('int64', BigInt64Array.from(phonemes.ids.map(BigInt)), [1, tokenCount]),
       stress: new ort.Tensor('int64', BigInt64Array.from(phonemes.stress.map(BigInt)), [1, tokenCount]),
       voice: new ort.Tensor('int64', BigInt64Array.from([BigInt(selectedVoice.modelIndex)]), [1]),
-      speed: new ort.Tensor('float32', Float32Array.from([clamp(speed * (Number(segment.speedScale) || 1), 0.7, 1.4, speed)]), [1]),
-      pitch_shift: new ort.Tensor('float32', Float32Array.from([clamp(pitchShift + (Number(segment.pitchShiftOffset) || 0), -0.25, 0.25, pitchShift)]), [1]),
-      pitch_range: new ort.Tensor('float32', Float32Array.from([clamp(pitchRange * (Number(segment.pitchRangeScale) || 1), 0.7, 1.4, pitchRange)]), [1])
+      speed: new ort.Tensor('float32', Float32Array.from([clamp(speed * tagControls.speedScale * (Number(segment.speedScale) || 1), 0.7, 1.4, speed)]), [1]),
+      pitch_shift: new ort.Tensor('float32', Float32Array.from([clamp(pitchShift + tagControls.pitchShiftOffset + (Number(segment.pitchShiftOffset) || 0), -0.25, 0.25, pitchShift)]), [1]),
+      pitch_range: new ort.Tensor('float32', Float32Array.from([clamp(pitchRange * tagControls.pitchRangeScale * (Number(segment.pitchRangeScale) || 1), 0.7, 1.4, pitchRange)]), [1])
     });
     const audio = output && output.audio && output.audio.data;
     if (!audio || !audio.length) throw new Error('مدل tiny-ava برای این بخش صدای قابل پخش نساخت.');
     rendered.push({
-      wave: limitPeak(audio, segment.intensityScale),
+      wave: limitPeak(audio, tagControls.intensityScale * (Number(segment.intensityScale) || 1)),
       pauseAfterMs: segment.pauseAfterMs,
-      pauseScale: Number(segment.pauseScale) || 1
+      pauseScale: tagControls.pauseScale * (Number(segment.pauseScale) || 1)
     });
   }
 

@@ -1,4 +1,4 @@
-const CACHE = 'shahr-advisor-pc-v46';
+const CACHE = 'shahr-advisor-pc-v48';
 const APP_CACHE_PREFIX = 'shahr-advisor-pc-';
 const APP_SHELL = [
   './',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './ocr-fas.js',
   './speech-tool.css',
   './speech-tool.js',
+  './speech-conversation-core.mjs',
   './local-chat.css',
   './local-chat.js',
   './debt-collection.css',

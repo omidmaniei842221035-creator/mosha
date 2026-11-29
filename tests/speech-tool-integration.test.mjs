@@ -24,7 +24,7 @@ test('maps delivery profiles to distinct local speed, pitch, and pause controls'
   assert.equal(deliveryCore.resolveLocalSpeechDelivery('unknown', options).style, 'auto');
   assert.equal(deliveryCore.resolveLocalSpeechDelivery('auto', options).autoTextProsody, true);
   assert.equal(formal.autoTextProsody, true, 'text-aware delivery remains active over an explicit style preset');
-  assert.match(tool, /speechDeliverySettings\(speechCore\)/u);
+  assert.match(tool, /speechDeliverySettings\(speechCore, options\.automaticTone === true \? 'auto'/u);
   assert.match(worker, /settings\.autoTextProsody !== false/u);
   assert.doesNotMatch(worker, /settings\.style\s*===\s*'auto'/u, 'manual style presets do not disable sentence-aware output');
   assert.match(tool, /startTinyAvaSpeech\(text, session, selected, delivery\)/u);
@@ -89,7 +89,7 @@ test('uses contextual, punctuation-sensitive pauses on Piper and sentence-level 
   assert.match(espeakCore, /segment\.pitchShiftOffset/u);
   assert.match(espeakCore, /segment\.intensityScale/u);
   assert.match(espeakCore, /pauseAfterPiperChunk\(segment\.text\)/u);
-  assert.match(serviceWorker, /shahr-advisor-pc-v46/u);
+  assert.match(serviceWorker, /shahr-advisor-pc-v48/u);
   for (const path of ['speech-tool.js', 'speech-vendor/tiny-ava/core.mjs', 'speech-vendor/piper/piper-worker.mjs', 'speech-vendor/piper/core.mjs']) {
     assert.ok(serviceWorker.includes(`'./${path}'`), `missing ${path} from the offline shell`);
   }

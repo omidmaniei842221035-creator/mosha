@@ -72,6 +72,16 @@
     ttsChunkIndex: 0,
     pendingSpeechLaunch: null,
     speechReturnToDebt: false,
+    speechConversationMode: false,
+    speechReturnToLocalChat: false,
+    conversationCapture: null,
+    conversationListening: false,
+    conversationProcessing: false,
+    conversationGeneratingReply: false,
+    conversationLog: [],
+    conversationLatestReply: '',
+    conversationStatusCategory: 'readiness',
+    ttsOnComplete: null,
     voiceEventsBound: false
   };
 
@@ -101,6 +111,32 @@
           <div id="speechDebtHandoff" class="speech-debt-handoff" hidden>
             <span id="speechDebtHandoffText">پیش‌نویس مشتری با لحن پیشنهادی آمادهٔ پیش‌نمایش محلی است؛ برای شروع پخش، «خواندن متن» را بزنید.</span>
             <button id="speechReturnToDebt" class="btn ghost sm" type="button">بازگشت به پاسخ‌یار</button>
+          </div>
+        </section>
+
+        <section id="speechConversationPanel" class="speech-panel speech-conversation" aria-labelledby="speechConversationTitle" ${state.speechConversationMode ? '' : 'hidden'}>
+          <div class="speech-panel-head">
+            <div class="speech-panel-icon conversation" aria-hidden="true">${icon('mic', 20)}</div>
+            <div>
+              <h3 id="speechConversationTitle">مکالمهٔ مستقیم گفتاری</h3>
+              <p>گفتار فارسی ← STT محلی ← تحلیل و پاسخ در چت محلی ← خوانش خودکار با TTS محلی</p>
+            </div>
+          </div>
+          <p class="speech-conversation-note">برای حفظ حریم خصوصی، هر نوبت با انتخاب شما آغاز می‌شود؛ پس از پایان گفتار، پاسخ با مدل مکالمهٔ محلی و با لحن خودکارِ متناسب آماده و خوانده می‌شود. میکروفون تا کلیک بعدی دوباره فعال نمی‌شود. صدا و متن به سرویس ابری ارسال نمی‌شوند.</p>
+          <div class="speech-conversation-actions">
+            <button id="speechConversationStart" class="btn pri" type="button">${icon('mic', 16)} شروع نوبت گفتاری</button>
+            <button id="speechConversationStop" class="btn ghost" type="button" hidden>${icon('x', 16)} پایان شنیدن</button>
+            <button id="speechConversationCancelTurn" class="btn ghost" type="button" hidden>لغو نوبت</button>
+            <button id="speechConversationCancelReply" class="btn ghost" type="button" hidden>توقف تولید پاسخ</button>
+            <button id="speechConversationStopPlayback" class="btn ghost" type="button" hidden>توقف خوانش</button>
+            <button id="speechConversationReplay" class="btn ghost" type="button" hidden>${icon('spark', 16)} خواندن دوبارهٔ پاسخ</button>
+            <button id="speechConversationInstallStt" class="btn ghost" type="button" hidden>${icon('download', 15)} دریافت بستهٔ فارسی</button>
+            <button id="speechConversationVoiceSettings" class="btn ghost" type="button">${icon('tools', 15)} تنظیم صدای پاسخ</button>
+            <button id="speechConversationBack" class="btn ghost" type="button">بازگشت به مکالمهٔ متنی</button>
+          </div>
+          <div id="speechConversationStatus" class="speech-status" data-state="idle" role="status" aria-live="polite">برای شروع، مدل محلی را بارگذاری و صدای فارسیِ محلی را آماده کنید.</div>
+          <div id="speechConversationLog" class="speech-conversation-log" role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="speech-conversation-empty">پس از اولین نوبت، متن گفتار و پاسخ اینجا نمایش داده می‌شود.</div>
           </div>
         </section>
 
@@ -276,6 +312,8 @@
     const handoff = byId('speechDebtHandoff');
     if (handoff) handoff.hidden = !state.speechReturnToDebt;
     bindWorkspaceEvents();
+    renderConversationLog();
+    updateConversationControls();
     if (typeof window.showT === 'function') window.showT('استودیوی گفتار فارسی', 'دیکته و خوانش با پردازش محلی روی همین دستگاه');
     else if (typeof window.show === 'function') window.show('tool', true, 'دیکته و خوانش با پردازش محلی روی همین دستگاه');
     document.querySelectorAll('.nav [data-speech-nav]').forEach(button => button.classList.add('on'));
@@ -324,6 +362,15 @@
     byButton('speechResume', resumeSpeech);
     byButton('speechTtsStop', () => stopSpeech(true));
     byButton('speechReturnToDebt', returnToDebtCollection);
+    byButton('speechConversationStart', startVoiceConversationTurn);
+    byButton('speechConversationStop', stopVoiceConversationCapture);
+    byButton('speechConversationCancelTurn', cancelVoiceConversationCapture);
+    byButton('speechConversationCancelReply', cancelVoiceConversationReply);
+    byButton('speechConversationStopPlayback', () => stopSpeech(true));
+    byButton('speechConversationReplay', replayVoiceConversationAnswer);
+    byButton('speechConversationInstallStt', installPersianPack);
+    byButton('speechConversationVoiceSettings', focusSpeechVoiceSettings);
+    byButton('speechConversationBack', returnToLocalChat);
     byButton('speechPiperInstall', installOrRemovePiperVoice);
     byButton('speechTinyAvaInstall', installOrRemoveTinyAvaModel);
 
@@ -401,7 +448,6 @@
     const check = ++state.recognitionCheck;
     const Ctor = recognitionConstructor();
     state.recognitionCtor = Ctor;
-    if (!byId('speechSttStatus')) return;
     state.recognitionStatus = 'checking';
     updateRecognitionButtons();
 
@@ -450,7 +496,7 @@
     updateRecognitionButtons();
     try {
       const availability = await Ctor.available({ langs: [LANGUAGE], processLocally: true });
-      if (check !== state.recognitionCheck || !byId('speechSttStatus')) return;
+      if (check !== state.recognitionCheck) return;
       if (availability === 'available') {
         state.recognitionStatus = 'available';
         setStatus('speechSttStatus', 'موتور و بستهٔ فارسی آماده‌اند؛ دیکته فقط روی همین دستگاه اجرا می‌شود.', 'ready');
@@ -502,6 +548,7 @@
       install.disabled = canInstall && navigator.onLine === false;
       install.title = install.disabled ? 'برای دریافت اولیهٔ بستهٔ فارسی، اتصال اینترنت لازم است.' : '';
     }
+    updateConversationControls();
   }
 
   async function installPersianPack() {
@@ -532,6 +579,160 @@
     } finally {
       updateRecognitionButtons();
     }
+  }
+
+  function recognitionReadinessMessage() {
+    if (state.recognitionStatus === 'downloadable') {
+      return state.recognitionCtor && typeof state.recognitionCtor.install === 'function'
+        ? 'بستهٔ محلی fa-IR نصب نیست؛ برای دریافت یک‌بارهٔ آن، «دریافت بستهٔ فارسی» را بزنید. هیچ سرویس آنلاین جایگزین نمی‌شود.'
+        : 'بستهٔ محلی fa-IR نصب نیست؛ آن را از تنظیمات خود مرورگر نصب کنید و سپس «بررسی دوباره» را بزنید.';
+    }
+    if (state.recognitionStatus === 'downloading') return 'مرورگر هنوز در حال دریافت بستهٔ محلی فارسی است؛ پس از پایان دوباره تلاش کنید.';
+    if (state.recognitionStatus === 'insecure') return 'برای دسترسی امن به میکروفون، برنامه را از HTTPS یا localhost اجرا کنید.';
+    if (state.recognitionStatus === 'unavailable' || state.recognitionStatus === 'unsupported') {
+      return 'این مرورگر تشخیص گفتار محلی فارسی را پشتیبانی نمی‌کند؛ برای جلوگیری از ارسال صدا، تشخیص ابری فعال نخواهد شد.';
+    }
+    return 'آمادگی موتور گفتار محلی فارسی تأیید نشد؛ مرورگر و بستهٔ fa-IR را بررسی کنید.';
+  }
+
+  async function startLocalPersianRecognition(handlers = {}) {
+    if (state.recognition) throw new Error('میکروفون از قبل در ابزار گفتار فعال است.');
+    if (!['available', 'forced-local'].includes(state.recognitionStatus)) await refreshRecognitionSupport();
+    if (!['available', 'forced-local'].includes(state.recognitionStatus)) throw new Error(recognitionReadinessMessage());
+
+    const Ctor = state.recognitionCtor || recognitionConstructor();
+    if (!Ctor) throw new Error('موتور گفتار محلی در دسترس نیست.');
+    let recognizer;
+    try { recognizer = new Ctor(); }
+    catch (_) { throw new Error('ساخت موتور تشخیص گفتار در این مرورگر ممکن نشد.'); }
+    if (!('processLocally' in recognizer)) throw new Error('این مرورگر اجبار پردازش محلی را پشتیبانی نمی‌کند؛ تشخیص گفتار اجرا نشد.');
+
+    const session = ++state.recognitionSession;
+    const finalSegments = [];
+    const interimSegments = [];
+    let failed = false;
+    let ended = false;
+    const call = (name, ...args) => {
+      try {
+        if (typeof handlers[name] === 'function') handlers[name](...args);
+      } catch (error) { console.warn(`Local Persian recognition ${name} callback failed:`, error); }
+    };
+    const release = () => {
+      if (session !== state.recognitionSession) return false;
+      state.recognition = null;
+      state.starting = false;
+      state.listening = false;
+      state.stopping = false;
+      updateRecognitionButtons();
+      return true;
+    };
+
+    recognizer.lang = LANGUAGE;
+    recognizer.continuous = false;
+    recognizer.interimResults = true;
+    recognizer.maxAlternatives = 1;
+    try {
+      recognizer.processLocally = true;
+      if (recognizer.processLocally !== true) throw new Error('مرورگر درخواست پردازش محلی را نپذیرفت.');
+    } catch (error) {
+      throw new Error(error && error.message ? error.message : 'مرورگر درخواست پردازش محلی را نپذیرفت.');
+    }
+
+    state.recognition = recognizer;
+    state.starting = true;
+    state.listening = false;
+    state.stopping = false;
+    state.lastRecognitionError = '';
+    setStatus('speechSttStatus', 'در حال آماده‌سازی میکروفون برای یک نوبت محلی…', 'busy');
+    setOverall('گفت‌وگوی گفتاری در حال آماده‌سازی', 'busy');
+    updateRecognitionButtons();
+    call('onState', 'starting', 'در حال آماده‌سازی میکروفون…');
+
+    recognizer.onstart = () => {
+      if (session !== state.recognitionSession) return;
+      state.starting = false;
+      state.listening = true;
+      setStatus('speechSttStatus', 'در حال شنیدن فارسی؛ پردازش محلی اجباری است.', 'listening');
+      setOverall('میکروفون فعال است', 'listening');
+      setLiveState(true, 'در حال شنیدن نوبت گفتاری…');
+      updateRecognitionButtons();
+      call('onState', 'listening', 'در حال شنیدن فارسی…');
+    };
+    recognizer.onresult = event => {
+      if (session !== state.recognitionSession) return;
+      for (let index = event.resultIndex || 0; index < event.results.length; index++) {
+        const result = event.results[index];
+        const alternative = result && result[0];
+        const transcript = alternative ? String(alternative.transcript || '').trim() : '';
+        if (!transcript) continue;
+        if (result.isFinal) {
+          finalSegments[index] = transcript;
+          interimSegments[index] = '';
+        } else {
+          interimSegments[index] = transcript;
+        }
+      }
+      const text = [...finalSegments, ...interimSegments].filter(Boolean).join(' ')
+        .replace(/\s+([،؛؟.!])/gu, '$1').trim();
+      if (text) call('onInterim', text);
+    };
+    recognizer.onnomatch = () => {
+      if (session !== state.recognitionSession) return;
+      call('onState', 'nomatch', 'گفتار روشنی تشخیص داده نشد؛ نزدیک‌تر و شمرده‌تر صحبت کنید.');
+    };
+    recognizer.onerror = event => {
+      if (session !== state.recognitionSession) return;
+      failed = true;
+      const code = event && event.error ? event.error : 'unknown';
+      const message = recognitionErrorText(code);
+      state.lastRecognitionError = message;
+      setStatus('speechSttStatus', message, 'error');
+      setOverall('تشخیص گفتار متوقف شد', 'error');
+      call('onError', message, event);
+    };
+    recognizer.onend = () => {
+      if (session !== state.recognitionSession || ended) return;
+      ended = true;
+      const finalText = finalSegments.filter(Boolean).join(' ')
+        .replace(/\s+([،؛؟.!])/gu, '$1').trim();
+      release();
+      setLiveState(false, 'میکروفون خاموش است.');
+      if (!failed && finalText) call('onFinal', finalText);
+      else if (!failed) call('onState', 'ended', 'گفتاری برای پردازش نهایی نشد؛ برای تلاش دوباره نوبت تازه‌ای شروع کنید.');
+    };
+
+    try { recognizer.start(); }
+    catch (error) {
+      release();
+      const message = error && error.name === 'NotAllowedError'
+        ? 'اجازهٔ میکروفون داده نشد؛ دسترسی میکروفون را برای این سایت فعال کنید.'
+        : 'شروع تشخیص گفتار محلی ممکن نشد؛ دسترسی میکروفون، اجرای امن و بستهٔ fa-IR را بررسی کنید.';
+      call('onError', message, error);
+      throw new Error(message);
+    }
+
+    return {
+      stop() {
+        if (session !== state.recognitionSession || state.recognition !== recognizer) return;
+        state.stopping = true;
+        setStatus('speechSttStatus', 'در حال پایان‌دادن به نوبت گفتاری…', 'busy');
+        updateRecognitionButtons();
+        call('onState', 'stopping', 'در حال نهایی‌کردن گفتار…');
+        try { recognizer.stop(); }
+        catch (_) { try { recognizer.abort(); } catch (__) { /* no-op */ } }
+      },
+      abort() {
+        if (session !== state.recognitionSession || state.recognition !== recognizer) return;
+        state.recognitionSession++;
+        state.recognition = null;
+        state.starting = false;
+        state.listening = false;
+        state.stopping = false;
+        try { recognizer.abort(); } catch (_) { /* no-op */ }
+        updateRecognitionButtons();
+        call('onState', 'aborted', 'نوبت گفتاری لغو شد.');
+      }
+    };
   }
 
   async function startDictation() {
@@ -1457,10 +1658,12 @@
     if (stop) stop.disabled = !state.ttsPreparing && !state.ttsRunning && !nativeSpeaking && !audioReady;
     if (voiceSelect) {
       const hasSelectableOption = Array.from(voiceSelect.options).some(option => !option.disabled);
-      voiceSelect.disabled = state.piperDownloading || state.tinyAvaDownloading || state.ttsPreparing || state.ttsRunning || !hasSelectableOption;
+      voiceSelect.disabled = state.piperDownloading || state.tinyAvaDownloading || state.ttsPreparing || state.ttsRunning ||
+        (state.speechConversationMode && state.conversationProcessing) || !hasSelectableOption;
     }
     updatePiperDownloadControls();
     updateTinyAvaDownloadControls();
+    updateConversationControls();
   }
 
   function updateRangeLabels() {
@@ -1581,8 +1784,8 @@
     catch (_) { /* Preferences are optional; never block speech for storage errors. */ }
   }
 
-  function speechDeliverySettings(core) {
-    const style = (byId('speechTtsStyle') || {}).value || 'auto';
+  function speechDeliverySettings(core, styleOverride) {
+    const style = styleOverride || (byId('speechTtsStyle') || {}).value || 'auto';
     const options = {
       rate: Number((byId('speechRate') || {}).value || 1),
       pitch: Number((byId('speechPitch') || {}).value || 1),
@@ -1631,6 +1834,335 @@
     state.speechReturnToDebt = false;
     state.pendingSpeechLaunch = null;
     window.openDebtCollectionAssist({ returningFromSpeech: true });
+  }
+
+  function setConversationStatus(message, kind = 'idle', category = 'runtime') {
+    state.conversationStatusCategory = category;
+    setStatus('speechConversationStatus', message, kind);
+  }
+
+  function isSelectedLocalVoiceReady(selected = getSelectedVoice()) {
+    if (!selected) return false;
+    if (selected.type === 'tiny-ava') return state.tinyAvaInstalled && !state.tinyAvaDownloading;
+    if (selected.type === 'piper') return state.piperVoiceIds.has(selected.id) && !state.piperDownloading;
+    return selected.type === 'bundled' || selected.type === 'native';
+  }
+
+  function appendConversationMessage(role, text) {
+    const log = byId('speechConversationLog');
+    if (!log) return;
+    const empty = log.querySelector('.speech-conversation-empty');
+    if (empty) empty.remove();
+    const item = document.createElement('article');
+    item.className = `speech-conversation-message ${role === 'user' ? 'user' : 'assistant'}`;
+    const label = document.createElement('b');
+    label.textContent = role === 'user' ? 'شما' : 'دستیار محلی';
+    const content = document.createElement('div');
+    content.textContent = String(text || '');
+    item.append(label, content);
+    log.appendChild(item);
+    log.scrollTop = log.scrollHeight;
+    state.conversationLog.push({ role, text: String(text || '') });
+  }
+
+  function clearVoiceConversationLog() {
+    state.conversationLog = [];
+    state.conversationLatestReply = '';
+    renderConversationLog();
+    updateConversationControls();
+  }
+
+  function renderConversationLog() {
+    const log = byId('speechConversationLog');
+    if (!log) return;
+    log.replaceChildren();
+    if (!state.conversationLog.length) {
+      const empty = document.createElement('div');
+      empty.className = 'speech-conversation-empty';
+      empty.textContent = 'پس از اولین نوبت، متن گفتار و پاسخ اینجا نمایش داده می‌شود.';
+      log.appendChild(empty);
+      return;
+    }
+    state.conversationLog.forEach(item => {
+      const message = document.createElement('article');
+      message.className = `speech-conversation-message ${item.role === 'user' ? 'user' : 'assistant'}`;
+      const label = document.createElement('b');
+      label.textContent = item.role === 'user' ? 'شما' : 'دستیار محلی';
+      const content = document.createElement('div');
+      content.textContent = item.text;
+      message.append(label, content);
+      log.appendChild(message);
+    });
+  }
+
+  function updateConversationControls() {
+    const panel = byId('speechConversationPanel');
+    if (!panel || panel.hidden) return;
+    const chat = typeof window.getLocalChatStatus === 'function' ? window.getLocalChatStatus() : null;
+    const modelReady = !!(chat && chat.ready);
+    const selected = getSelectedVoice();
+    const voiceReady = isSelectedLocalVoiceReady(selected);
+    const sttReady = ['available', 'forced-local'].includes(state.recognitionStatus);
+    const start = byId('speechConversationStart');
+    const stop = byId('speechConversationStop');
+    const cancelTurn = byId('speechConversationCancelTurn');
+    const cancelReply = byId('speechConversationCancelReply');
+    const stopPlayback = byId('speechConversationStopPlayback');
+    const replay = byId('speechConversationReplay');
+    const install = byId('speechConversationInstallStt');
+    const voiceSettings = byId('speechConversationVoiceSettings');
+    const back = byId('speechConversationBack');
+    const audio = byId('speechTtsAudio');
+    const nativeSpeaking = !!(window.speechSynthesis && window.speechSynthesis.speaking);
+    const audioSessionActive = !!(audio && !!audio.currentSrc && !audio.ended);
+    const playbackActive = state.ttsPreparing || state.ttsRunning || nativeSpeaking || audioSessionActive;
+    const busy = state.conversationListening || state.conversationProcessing || playbackActive;
+    if (start) start.disabled = busy || !modelReady || !voiceReady || !sttReady;
+    if (stop) {
+      stop.hidden = !state.conversationListening;
+      stop.disabled = !state.conversationListening || state.conversationProcessing;
+    }
+    if (cancelTurn) {
+      cancelTurn.hidden = !state.conversationListening;
+      cancelTurn.disabled = !state.conversationCapture || !state.conversationListening;
+    }
+    if (cancelReply) {
+      cancelReply.hidden = !state.conversationGeneratingReply;
+      cancelReply.disabled = !state.conversationGeneratingReply || typeof window.stopLocalChatGeneration !== 'function';
+    }
+    if (stopPlayback) {
+      stopPlayback.hidden = !playbackActive;
+      stopPlayback.disabled = !playbackActive;
+    }
+    if (replay) {
+      replay.hidden = !state.conversationLatestReply || busy;
+      replay.disabled = !voiceReady || busy;
+    }
+    if (voiceSettings) voiceSettings.disabled = busy;
+    if (install) {
+      const canInstall = state.recognitionStatus === 'downloadable' && state.recognitionCtor && typeof state.recognitionCtor.install === 'function';
+      install.hidden = !canInstall;
+      install.disabled = canInstall && navigator.onLine === false;
+      install.title = install.disabled ? 'برای دریافت اولیهٔ بستهٔ فارسی، اتصال اینترنت لازم است.' : '';
+    }
+    if (back) back.disabled = state.conversationListening || state.conversationProcessing;
+
+    if (!busy) {
+      if (!modelReady) setConversationStatus('برای پاسخ‌گویی، ابتدا در صفحهٔ مکالمهٔ متنی یک مدل محلی را بارگذاری کنید.', 'warn', 'readiness');
+      else if (!voiceReady) setConversationStatus('صدای انتخاب‌شده هنوز آماده نیست؛ آن را در بخش نوشتار به گفتار دریافت کنید یا صدای محلیِ آماده را برگزینید.', 'warn', 'readiness');
+      else if (state.recognitionStatus === 'downloadable') setConversationStatus('برای گفتاربه‌نوشتار محلی، بستهٔ fa-IR را یک‌بار نصب کنید؛ تشخیص ابری فعال نمی‌شود.', 'warn', 'readiness');
+      else if (!sttReady && state.recognitionStatus !== 'checking') setConversationStatus(recognitionReadinessMessage(), 'error', 'readiness');
+      else if (state.conversationStatusCategory === 'readiness') setConversationStatus('آماده است؛ «شروع نوبت گفتاری» را بزنید و فارسی صحبت کنید.', 'ready', 'readiness');
+    }
+  }
+
+  async function startVoiceConversationTurn() {
+    if (!state.speechConversationMode || state.conversationListening || state.conversationProcessing) return;
+    const chat = typeof window.getLocalChatStatus === 'function' ? window.getLocalChatStatus() : null;
+    if (!chat || !chat.ready) {
+      setConversationStatus('مدل مکالمهٔ محلی آماده نیست؛ بازگردید و مدل را در صفحهٔ چت بارگذاری کنید.', 'error');
+      return;
+    }
+    if (!isSelectedLocalVoiceReady()) {
+      setConversationStatus('صدای انتخاب‌شده هنوز روی دستگاه آماده نیست؛ مدل را در بخش نوشتار به گفتار دریافت یا صدای آماده را انتخاب کنید.', 'error');
+      return;
+    }
+
+    state.conversationProcessing = true;
+    state.conversationGeneratingReply = false;
+    setConversationStatus('در حال بررسی پشتیبانی تشخیص گفتار محلی فارسی…', 'busy');
+    updateConversationControls();
+    try {
+      const capture = await startLocalPersianRecognition({
+        onState(status, message) {
+          if (status === 'starting' || status === 'listening' || status === 'stopping') {
+            state.conversationListening = true;
+            state.conversationProcessing = false;
+            setConversationStatus(message, status === 'listening' ? 'listening' : 'busy');
+          } else if (status === 'nomatch' || status === 'ended') {
+            state.conversationListening = false;
+            state.conversationCapture = null;
+            state.conversationProcessing = false;
+            setConversationStatus(message, status === 'nomatch' ? 'warn' : 'idle');
+          } else if (status === 'aborted') {
+            state.conversationListening = false;
+            state.conversationCapture = null;
+            state.conversationProcessing = false;
+            setConversationStatus(message, 'idle');
+          }
+          updateConversationControls();
+        },
+        onInterim(text) {
+          setConversationStatus(`در حال شنیدن: ${text}`, 'listening');
+        },
+        onFinal(text) {
+          state.conversationListening = false;
+          state.conversationCapture = null;
+          void processVoiceConversationTurn(text);
+        },
+        onError(message) {
+          state.conversationListening = false;
+          state.conversationCapture = null;
+          state.conversationProcessing = false;
+          state.conversationGeneratingReply = false;
+          setConversationStatus(message, 'error');
+          updateConversationControls();
+        }
+      });
+      if (state.conversationListening) state.conversationCapture = capture;
+      updateConversationControls();
+    } catch (error) {
+      state.conversationListening = false;
+      state.conversationCapture = null;
+      state.conversationProcessing = false;
+      state.conversationGeneratingReply = false;
+      setConversationStatus(error && error.message ? error.message : 'تشخیص گفتار محلی شروع نشد.', 'error');
+      updateConversationControls();
+    }
+  }
+
+  function stopVoiceConversationCapture() {
+    if (!state.conversationCapture || !state.conversationListening) return;
+    setConversationStatus('در حال نهایی‌کردن گفتار؛ سپس پاسخ محلی آماده می‌شود…', 'busy');
+    state.conversationCapture.stop();
+  }
+
+  function cancelVoiceConversationCapture() {
+    if (!state.conversationCapture || !state.conversationListening) return;
+    state.conversationCapture.abort();
+  }
+
+  function cancelVoiceConversationReply() {
+    if (!state.conversationGeneratingReply || typeof window.stopLocalChatGeneration !== 'function') return;
+    setConversationStatus('درخواست توقف به مدل محلی فرستاده شد…', 'busy');
+    window.stopLocalChatGeneration();
+  }
+
+  function speakConversationAnswer() {
+    return new Promise(resolve => {
+      let settled = false;
+      const complete = result => {
+        if (settled) return;
+        settled = true;
+        resolve(result || { success: false, message: 'خوانش محلی نتیجه‌ای برنگرداند.' });
+      };
+      try {
+        const pending = speakText({ automaticTone: true, onComplete: complete });
+        if (pending && typeof pending.catch === 'function') pending.catch(error => complete({ success: false, message: error && error.message }));
+      } catch (error) {
+        complete({ success: false, message: error && error.message });
+      }
+    });
+  }
+
+  async function processVoiceConversationTurn(transcript) {
+    const text = normalizePersianText(transcript);
+    state.conversationListening = false;
+    state.conversationCapture = null;
+    state.conversationGeneratingReply = false;
+    if (!text) {
+      state.conversationProcessing = false;
+      setConversationStatus('گفتار قابل‌استفاده‌ای تشخیص داده نشد؛ دوباره تلاش کنید.', 'warn');
+      updateConversationControls();
+      return;
+    }
+    state.conversationProcessing = true;
+    appendConversationMessage('user', text);
+    if (text.length > 8000) {
+      state.conversationProcessing = false;
+      setConversationStatus('متن تشخیص‌داده‌شده بیش از ۸۰۰۰ نویسه است؛ برای حفظ کامل پیام، آن را در چند نوبت کوتاه‌تر بگویید.', 'warn');
+      updateConversationControls();
+      return;
+    }
+    setConversationStatus('در حال آماده‌سازی پاسخ محلی…', 'busy');
+    updateConversationControls();
+
+    try {
+      const { completeLocalVoiceTurn } = await import('./speech-conversation-core.mjs');
+      const outcome = await completeLocalVoiceTurn({
+        text,
+        isActive: () => state.speechConversationMode,
+        sendMessage: message => {
+          if (typeof window.sendLocalChatMessage !== 'function') throw new Error('اتصال به چت محلی در این نسخه در دسترس نیست؛ صفحه را تازه کنید.');
+          return window.sendLocalChatMessage(message);
+        },
+        onStage(stage) {
+          state.conversationGeneratingReply = stage === 'generating';
+          setConversationStatus(stage === 'generating'
+            ? 'در حال تحلیل پیام و زمینه و ساخت پاسخ روی مدل محلی…'
+            : 'پاسخ آماده شد؛ در حال ساخت و پخش گفتار با لحن خودکار محلی…', 'busy');
+          updateConversationControls();
+        },
+        onReply(reply) {
+          state.conversationLatestReply = reply;
+          appendConversationMessage('assistant', reply);
+          const input = byId('speechTtsInput');
+          if (input) {
+            input.value = reply;
+            updateTtsCounters();
+            updateTtsControls();
+          }
+        },
+        speak: speakConversationAnswer
+      });
+
+      state.conversationGeneratingReply = false;
+      state.conversationProcessing = false;
+      if (outcome.status === 'success') {
+        setConversationStatus('پاسخ خوانده شد؛ برای ادامهٔ مکالمه، نوبت گفتاری بعدی را خودتان شروع کنید.', 'ready');
+      } else if (outcome.status === 'cancelled') {
+        const message = outcome.stage === 'speech'
+          ? 'خوانش پاسخ به انتخاب شما متوقف شد؛ متن پاسخ در مکالمه باقی است.'
+          : 'تولید پاسخ به انتخاب شما متوقف شد؛ برای نوبت تازه، دکمهٔ شروع را بزنید.';
+        setConversationStatus(message, 'idle');
+      } else if (outcome.status === 'speech-error') {
+        setConversationStatus('متن پاسخ آماده است، اما پخش محلی کامل نشد؛ صدای انتخاب‌شده و کنترل پخش را بررسی کنید.', 'warn');
+      } else if (outcome.status === 'empty') {
+        setConversationStatus('گفتار قابل‌استفاده‌ای تشخیص داده نشد؛ دوباره تلاش کنید.', 'warn');
+      } else {
+        setConversationStatus(outcome.error && outcome.error.message ? outcome.error.message : 'ساخت پاسخ محلی ناموفق بود.', 'error');
+      }
+    } catch (error) {
+      state.conversationGeneratingReply = false;
+      state.conversationProcessing = false;
+      setConversationStatus(error && error.message ? error.message : 'ساخت پاسخ محلی ناموفق بود.', 'error');
+    }
+    updateConversationControls();
+  }
+
+  async function replayVoiceConversationAnswer() {
+    if (!state.conversationLatestReply || state.conversationProcessing || state.conversationListening) return;
+    state.conversationProcessing = true;
+    setConversationStatus('در حال بازخوانی پاسخ با لحن جمله‌محور خودکار…', 'busy');
+    updateConversationControls();
+    const input = byId('speechTtsInput');
+    if (input) input.value = state.conversationLatestReply;
+    updateTtsCounters();
+    const result = await speakConversationAnswer();
+    state.conversationProcessing = false;
+    setConversationStatus(result && result.success
+      ? 'بازخوانی پاسخ کامل شد.'
+      : result && result.cancelled
+        ? 'بازخوانی پاسخ به انتخاب شما متوقف شد.'
+        : 'بازخوانی خودکار ناموفق بود؛ صدای محلی را بررسی کنید.',
+    result && result.success ? 'ready' : result && result.cancelled ? 'idle' : 'warn');
+    updateConversationControls();
+  }
+
+  function focusSpeechVoiceSettings() {
+    const control = byId('speechVoice');
+    if (!control) return;
+    if (typeof control.scrollIntoView === 'function') control.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    control.focus();
+  }
+
+  function returnToLocalChat() {
+    if (!state.speechReturnToLocalChat || state.conversationListening || state.conversationProcessing) return;
+    state.speechConversationMode = false;
+    state.speechReturnToLocalChat = false;
+    state.pendingSpeechLaunch = null;
+    stopSpeech(false);
+    if (typeof window.openLocalChat === 'function') window.openLocalChat({ preserveReturnAction: true });
   }
 
   function speechChunks(text, limit, speechCore) {
@@ -1718,15 +2250,34 @@
     return withoutMarkup.replace(/\s+/gu, ' ').trim();
   }
 
-  async function speakText() {
+  function finishSpeechSession(session, result = {}) {
+    if (session !== state.ttsSession) return;
+    const callback = state.ttsOnComplete;
+    state.ttsOnComplete = null;
+    if (typeof callback === 'function') {
+      try { callback(result); }
+      catch (error) { console.warn('Local speech completion callback failed:', error); }
+    }
+  }
+
+  async function speakText(options = {}) {
+    const onComplete = options && typeof options.onComplete === 'function' ? options.onComplete : null;
     const input = byId('speechTtsInput');
     const selected = getSelectedVoice();
-    if (!input || !selected) return;
-    const rawText = input.value.trim();
-    if (!rawText) return notify('متنی برای خواندن وارد کنید.');
+    if (!input || !selected) {
+      if (onComplete) onComplete({ success: false, message: 'خوانش محلی در دسترس نیست.' });
+      return;
+    }
+    const rawText = (typeof options.text === 'string' ? options.text : input.value).trim();
+    if (!rawText) {
+      if (onComplete) onComplete({ success: false, message: 'متنی برای خواندن وجود ندارد.' });
+      else notify('متنی برای خواندن وارد کنید.');
+      return;
+    }
 
     stopSpeech(false);
     const session = ++state.ttsSession;
+    state.ttsOnComplete = onComplete;
     state.ttsSessionUsed = true;
     state.ttsPreparing = true;
     setStatus('speechTtsStatus', 'در حال آماده‌سازی واژه‌نامهٔ محلی تلفظ…', 'busy');
@@ -1746,12 +2297,13 @@
       console.warn('Local pronunciation dictionary could not be applied; reading the original text:', error);
     }
     if (session !== state.ttsSession) return;
-    const delivery = speechDeliverySettings(speechCore);
+    const delivery = speechDeliverySettings(speechCore, options.automaticTone === true ? 'auto' : undefined);
     state.ttsPreparing = false;
     text = selected.type === 'tiny-ava' ? text : stripTinyAvaCues(text, speechCore);
     if (!text) {
       setStatus('speechTtsStatus', 'پس از حذف نشانه‌های ویژه، متنی برای خواندن باقی نماند.', 'warn');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'متن گفتاری خالی شد.' });
       return;
     }
 
@@ -1760,6 +2312,7 @@
         setStatus('speechTtsStatus', 'برای خواندن روان‌تر با پریسا یا مانا، ابتدا مدل عصبی tiny-ava را دریافت کنید.', 'idle');
         updateTinyAvaDownloadControls();
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: 'مدل tiny-ava نصب نیست.' });
         return;
       }
       startTinyAvaSpeech(text, session, selected, delivery);
@@ -1771,6 +2324,7 @@
         setStatus('speechTtsStatus', 'برای خواندن با صدای عصبی، ابتدا مدل انتخاب‌شده را دریافت کنید.', 'idle');
         updatePiperDownloadControls();
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: 'مدل Piper نصب نیست.' });
         return;
       }
       startPiperSpeech(text, session, selected, delivery, speechCore);
@@ -1782,6 +2336,7 @@
       if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
         setStatus('speechTtsStatus', 'خوانش مرورگر در دسترس نیست؛ صدای همراه برنامه را انتخاب کنید.', 'error');
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: 'خوانش محلی در دسترس نیست.' });
         return;
       }
       state.ttsChunks = speechChunks(text, 260, speechCore);
@@ -1816,6 +2371,7 @@
       state.ttsPreparing = false;
       setStatus('speechTtsStatus', 'ساخت Worker محلی ممکن نشد؛ برنامه را از localhost یا یک نشانی امن اجرا کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: error && error.message });
       console.warn('Could not create the offline Persian speech worker:', error);
       return;
     }
@@ -1841,6 +2397,7 @@
         setStatus('speechTtsStatus', `ساخت صدای فارسی انجام نشد: ${message.message || 'خطای موتور محلی'}`, 'error');
         updateTtsProgress(0, 1, 'تولید صدا ناموفق بود.');
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: message.message });
         return;
       }
 
@@ -1858,6 +2415,7 @@
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'بارگذاری موتور فارسیِ همراه برنامه ناموفق بود. پوشهٔ برنامه را کامل نگه دارید و یک‌بار صفحه را تازه کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'موتور eSpeak محلی بارگذاری نشد.' });
       console.warn('Offline Persian speech worker failed:', event && event.message);
     };
 
@@ -1890,6 +2448,7 @@
       state.ttsPreparing = false;
       setStatus('speechTtsStatus', 'ساخت Worker محلی tiny-ava ممکن نشد؛ برنامه را از localhost یا HTTPS در مرورگر به‌روز اجرا کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: error && error.message });
       console.warn('Could not create the local tiny-ava worker:', error);
       return;
     }
@@ -1915,6 +2474,7 @@
         setStatus('speechTtsStatus', `ساخت صدای tiny-ava ناموفق بود: ${message.message || 'خطای مدل محلی'}`, 'error');
         updateTtsProgress(0, 1, 'تولید صدای tiny-ava ناموفق بود.');
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: message.message });
         console.warn('Offline tiny-ava speech synthesis failed:', message.message);
         return;
       }
@@ -1935,6 +2495,7 @@
       state.ttsChunks = [];
       setStatus('speechTtsStatus', 'بارگذاری مدل یا موتور WASM محلی tiny-ava ناموفق بود؛ فایل‌های برنامه را کامل نگه دارید و صفحه را تازه کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'مدل tiny-ava بارگذاری نشد.' });
       console.warn('Offline tiny-ava worker failed:', event && event.message);
     };
 
@@ -1968,6 +2529,7 @@
       state.ttsPreparing = false;
       setStatus('speechTtsStatus', 'ساخت Worker صدای عصبی ممکن نشد؛ برنامه را از localhost در مرورگر به‌روز اجرا کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: error && error.message });
       console.warn('Could not create the offline Piper speech worker:', error);
       return;
     }
@@ -1992,6 +2554,7 @@
         setStatus('speechTtsStatus', `ساخت صدای عصبی ناموفق بود: ${message.message || 'خطای مدل محلی'}`, 'error');
         updateTtsProgress(0, chunks.length, 'تولید صدای عصبی ناموفق بود.');
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: message.message });
         console.warn('Offline Persian neural speech synthesis failed:', message.message);
         return;
       }
@@ -2011,6 +2574,7 @@
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'موتور WASM یا مدل صدای عصبی بارگذاری نشد؛ فایل‌های برنامه را کامل نگه دارید و صفحه را تازه کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'موتور یا مدل Piper بارگذاری نشد.' });
       console.warn('Offline Persian neural speech worker failed:', event && event.message);
     };
 
@@ -2031,6 +2595,7 @@
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'پخش‌کنندهٔ صدای فارسی در صفحه پیدا نشد.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'پخش‌کنندهٔ صدا پیدا نشد.' });
       return;
     }
 
@@ -2058,12 +2623,14 @@
       updateTtsProgressPercent(100, 'خواندن متن به پایان رسید.');
       setStatus('speechTtsStatus', 'خواندن کامل شد؛ فایل WAV محلی برای پخش دوباره یا دریافت آماده است.', 'ready');
       updateTtsControls();
+      finishSpeechSession(session, { success: true });
     };
     audio.onerror = () => {
       if (session !== state.ttsSession) return;
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'فایل WAV ساخته شد، اما مرورگر نتوانست آن را پخش کند؛ از کنترل فایل یا دریافت استفاده کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'مرورگر WAV را پخش نکرد.' });
     };
     audio.src = state.ttsAudioUrl;
     audio.playbackRate = 1;
@@ -2086,21 +2653,28 @@
         state.ttsRunning = false;
         setStatus('speechTtsStatus', 'صدا آماده شد؛ اگر پخش خودکار انجام نشد، دکمهٔ پخش فایل را بزنید.', 'ready');
         updateTtsControls();
+        finishSpeechSession(session, { success: false, message: 'پخش خودکار به اجازهٔ مرورگر نیاز دارد.' });
       });
     } catch (_) {
       setStatus('speechTtsStatus', 'صدا آماده شد؛ برای پخش، کنترل فایل صوتی را بزنید.', 'ready');
+      finishSpeechSession(session, { success: false, message: 'پخش خودکار به اجازهٔ مرورگر نیاز دارد.' });
     }
   }
 
   function speakNextChunk(session, voice, delivery) {
     if (session !== state.ttsSession || !state.ttsRunning) return;
     const synth = window.speechSynthesis;
-    if (!synth) return;
+    if (!synth) {
+      state.ttsRunning = false;
+      finishSpeechSession(session, { success: false, message: 'خوانش محلی مرورگر در دسترس نیست.' });
+      return;
+    }
     if (state.ttsChunkIndex >= state.ttsChunks.length) {
       state.ttsRunning = false;
       updateTtsProgress(state.ttsChunks.length, state.ttsChunks.length, 'خواندن متن به پایان رسید.');
       setStatus('speechTtsStatus', 'خواندن متن کامل شد.', 'ready');
       updateTtsControls();
+      finishSpeechSession(session, { success: true });
       return;
     }
 
@@ -2137,12 +2711,14 @@
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'صدای محلی سیستم هنگام خواندن خطا داد؛ صدای همراه برنامه را انتخاب کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'صدای محلی سیستم خطا داد.' });
     };
     try { synth.speak(utterance); }
     catch (error) {
       state.ttsRunning = false;
       setStatus('speechTtsStatus', 'شروع خوانش ممکن نشد؛ صدای فارسی محلی دیگری را انتخاب کنید.', 'error');
       updateTtsControls();
+      finishSpeechSession(session, { success: false, message: 'شروع خوانش ممکن نشد.' });
       console.warn('Local Persian speech synthesis could not start:', error);
     }
   }
@@ -2173,6 +2749,7 @@
   }
 
   function stopSpeech(showMessage) {
+    finishSpeechSession(state.ttsSession, { success: false, cancelled: true });
     state.ttsSession++;
     state.ttsRunning = false;
     state.ttsPreparing = false;
@@ -2248,7 +2825,10 @@
   }
 
   function openSpeechTool(options = {}) {
-    const launch = options && typeof options === 'object' && typeof options.text === 'string' ? options : null;
+    const settings = options && typeof options === 'object' ? options : {};
+    const launch = typeof settings.text === 'string' ? settings : null;
+    state.speechConversationMode = settings.voiceConversation === true;
+    state.speechReturnToLocalChat = settings.returnToLocalChat === true;
     state.pendingSpeechLaunch = launch ? {
       text: launch.text,
       style: String(launch.style || ''),
@@ -2266,11 +2846,17 @@
       state.starting = false;
       state.stopping = false;
     }
+    state.conversationCapture = null;
+    state.conversationListening = false;
+    state.conversationProcessing = false;
+    state.conversationGeneratingReply = false;
     stopSpeech(false);
     renderWorkspace();
   }
 
   window.openSpeechTool = openSpeechTool;
+  window.startLocalPersianRecognition = startLocalPersianRecognition;
+  window.clearVoiceConversationLog = clearVoiceConversationLog;
   window.addEventListener('online', () => {
     if (byId('speechSttStatus')) refreshRecognitionSupport();
   });
